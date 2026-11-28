@@ -53,6 +53,7 @@ export default {
     statRank: "Rank",
     settingLanguage: "Language",
     settingTheme: "Theme",
+    officialSite: "WanAndroid Website",
     logout: "Sign Out",
     logoutConfirm: "Sign out of this account?",
   },
