@@ -105,7 +105,7 @@ export function MineView({ languageMode }: { languageMode: LanguageMode }) {
           rel="noreferrer noopener"
           className="flex h-[52px] w-full items-center justify-between px-4"
         >
-          <span className="text-[15px] text-pal-text-primary">{t("mine.officialSite")}</span>
+          <span className="text-[15px] text-pal-text-primary">{t("common.officialSite")}</span>
           <span className="text-[13px] text-pal-text-tertiary">›</span>
         </a>
       </GlassCard>

@@ -19,6 +19,7 @@ export default {
     cancel: "取消",
     confirm: "确定",
     refresh: "刷新",
+    officialSite: "玩 Android 官网",
   },
 
   list: {
@@ -53,7 +54,6 @@ export default {
     statRank: "排名",
     settingLanguage: "语言",
     settingTheme: "主题",
-    officialSite: "玩 Android 官网",
     logout: "退出登录",
     logoutConfirm: "确定退出当前账号？",
   },
