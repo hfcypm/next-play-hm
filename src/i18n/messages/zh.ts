@@ -103,6 +103,9 @@ export default {
     blockedHint: "该站点不允许内嵌展示，可尝试在新标签页打开",
     reload: "重新加载",
     back: "返回",
+    fontSmall: "小",
+    fontMedium: "中",
+    fontLarge: "大",
   },
 
   lab: {

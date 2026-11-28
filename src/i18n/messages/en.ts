@@ -103,6 +103,9 @@ export default {
     blockedHint: "This site does not allow embedding. Try opening in a new tab.",
     reload: "Reload",
     back: "Back",
+    fontSmall: "Small",
+    fontMedium: "Medium",
+    fontLarge: "Large",
   },
 
   lab: {
