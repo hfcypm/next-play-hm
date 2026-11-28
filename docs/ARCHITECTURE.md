@@ -7,21 +7,22 @@
 
 - **目标**：把鸿蒙 ArkTS 工程 PlayHM 的页面、交互、状态管理语义逐一映射到 Web，做到 1:1 复刻；同时按 Web 习惯做 PC 端适配（三断点导航、内容限宽）。
 - **后端**：不自建服务端，全部数据来自 [wanandroid.com](https://www.wanandroid.com) 开放接口；因上游无 CORS 且靠 cookie 鉴权，**所有请求必须经本站服务端代理**转发。
+- **归属声明**：文章、项目等数据与内容版权归 [玩 Android 官网](https://www.wanandroid.com/) 所有，本项目仅供学习交流，不作商业用途。
 - **性质**：cookie 会话驱动的动态渲染应用（登录态、语言、主题都挂在 cookie / 客户端状态上），未启用 `cacheComponents` 静态壳模型（见 `next.config.ts` 注释）。
 
 ## 2. 技术栈
 
-| 层 | 选型 | 说明 |
-| --- | --- | --- |
-| 框架 | Next.js **16.4.6**（App Router）+ React 19.3 | `next dev/build` 默认 Turbopack |
-| 样式 | Tailwind CSS **v4** + `tw-animate-css` | v4 经 `next.config.ts` 的 `turbopack.rules["*.css"]` loader 接入，**该配置不可删** |
-| 组件库 | shadcn（radix-nova 风格，`radix-ui` 1.8）+ CVA | 仅 `src/components/ui/*` 原子组件 |
-| 数据（客户端） | TanStack Query **v5** | 分页游标、竞态隔离、缓存失效 |
-| 校验 | Zod v4 | 上游 DTO schema 校验（`lib/wan/types.ts`） |
-| 国际化 | next-intl v4 | 无 `[locale]` 路由段，cookie 切换即时生效 |
-| 主题 | next-themes | system / light / dark 三态 |
-| 动效 / 轮播 | motion、embla-carousel（+ autoplay） | 下拉刷新、Banner 轮播 |
-| 通知 | sonner | toast 顶部长条 |
+| 层             | 选型                                           | 说明                                                                               |
+| -------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------- |
+| 框架           | Next.js **16.4.6**（App Router）+ React 19.3   | `next dev/build` 默认 Turbopack                                                    |
+| 样式           | Tailwind CSS **v4** + `tw-animate-css`         | v4 经 `next.config.ts` 的 `turbopack.rules["*.css"]` loader 接入，**该配置不可删** |
+| 组件库         | shadcn（radix-nova 风格，`radix-ui` 1.8）+ CVA | 仅 `src/components/ui/*` 原子组件                                                  |
+| 数据（客户端） | TanStack Query **v5**                          | 分页游标、竞态隔离、缓存失效                                                       |
+| 校验           | Zod v4                                         | 上游 DTO schema 校验（`lib/wan/types.ts`）                                         |
+| 国际化         | next-intl v4                                   | 无 `[locale]` 路由段，cookie 切换即时生效                                          |
+| 主题           | next-themes                                    | system / light / dark 三态                                                         |
+| 动效 / 轮播    | motion、embla-carousel（+ autoplay）           | 下拉刷新、Banner 轮播                                                              |
+| 通知           | sonner                                         | toast 顶部长条                                                                     |
 
 脚本：`npm run dev` / `build` / `start` / `lint`。
 
@@ -121,14 +122,14 @@ flowchart LR
 
 复刻鸿蒙 `wanClient + 拦截器链` 的语义，按职责分层：
 
-| 文件 | 职责 | 对应鸿蒙 |
-| --- | --- | --- |
-| `client.ts` | 服务端上游客户端：连接+读超时 15s；**仅幂等 GET 且 network/timeout 错误才重试**，指数退避 500ms×2ⁿ，最多 2 次；POST 立即抛错防重复提交；`errorCode !== 0` 统一抛 `WanError(BUSINESS)` | `setReadTimeout(15000)`、`RetryInterceptor(2, 500)` |
-| `cookies.ts` | `mergeCookies`：合并 set-cookie，**空值=删除**语义 | `CookieInterceptor` |
-| `error.ts` | `WanError`（kind: network / timeout / business…），调用方只需 catch 一种类型 | 统一异常外壳 |
-| `types.ts` | Zod DTO schema，上游响应先校验再使用 | 接口 Bean |
-| `models.ts` | 领域模型（Article、ProjectItem、User…） | 数据类 |
-| `repositories/` | 每个域一个文件：拼 endpoint、DTO→Model 映射、分页常量（如 `ARTICLE_PAGE_SIZE`） | Repository |
+| 文件            | 职责                                                                                                                                                                                  | 对应鸿蒙                                            |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `client.ts`     | 服务端上游客户端：连接+读超时 15s；**仅幂等 GET 且 network/timeout 错误才重试**，指数退避 500ms×2ⁿ，最多 2 次；POST 立即抛错防重复提交；`errorCode !== 0` 统一抛 `WanError(BUSINESS)` | `setReadTimeout(15000)`、`RetryInterceptor(2, 500)` |
+| `cookies.ts`    | `mergeCookies`：合并 set-cookie，**空值=删除**语义                                                                                                                                    | `CookieInterceptor`                                 |
+| `error.ts`      | `WanError`（kind: network / timeout / business…），调用方只需 catch 一种类型                                                                                                          | 统一异常外壳                                        |
+| `types.ts`      | Zod DTO schema，上游响应先校验再使用                                                                                                                                                  | 接口 Bean                                           |
+| `models.ts`     | 领域模型（Article、ProjectItem、User…）                                                                                                                                               | 数据类                                              |
+| `repositories/` | 每个域一个文件：拼 endpoint、DTO→Model 映射、分页常量（如 `ARTICLE_PAGE_SIZE`）                                                                                                       | Repository                                          |
 
 ### 5.2 代理与会话（`/api/wan` + cookie jar）
 
@@ -154,11 +155,11 @@ flowchart LR
 
 **AppShell 三断点**（`src/components/layout/app-shell.tsx`，Tailwind 断点互斥显隐）：
 
-| 视口 | 形态 |
-| --- | --- |
-| `< 768px` | 悬浮毛玻璃**底栏**（鸿蒙 1:1 复刻），主内容预留 `pb-24` |
-| `768 – 1279px` | **顶栏**（内容 `max-w-5xl mx-auto` 限宽） |
-| `≥ 1280px` | 左侧**边栏**（220px，主内容 `xl:pl-[220px]` 让位） |
+| 视口           | 形态                                                    |
+| -------------- | ------------------------------------------------------- |
+| `< 768px`      | 悬浮毛玻璃**底栏**（鸿蒙 1:1 复刻），主内容预留 `pb-24` |
+| `768 – 1279px` | **顶栏**（内容 `max-w-5xl mx-auto` 限宽）               |
+| `≥ 1280px`     | 左侧**边栏**（220px，主内容 `xl:pl-[220px]` 让位）      |
 
 页签配置在 `src/lib/config/tabs.ts`：`TABS_CONFIG`（title = i18n key、icon = 图标注册表 key、page = 分发键、href = Web 路由）对应鸿蒙 `resources/rawfile/play_tabs.json` + `TAB_ICONS`。**新增页签 = 配置加一条 + 图标注册表加一行 + i18n 加一个 key**，未注册的图标 key 返回 null 跳过该条（与鸿蒙校验一致）。
 
@@ -178,30 +179,30 @@ next-intl，但**不使用 `[locale]` 路由段**：语言模式存 cookie `app_
 
 ## 6. 路由地图速查
 
-| 路由 | 归属 | 说明 |
-| --- | --- | --- |
-| `/` | `(main)` | 首页博文流（Banner + 文章混合流，下拉刷新 + 触底加载） |
-| `/project` `/official` `/system` `/mine` | `(main)` | 项目 / 公众号 / 体系 / 我的 |
-| `/login` `/register` | 独立全屏 | 登录 / 注册（注册即登录） |
-| `/article/web` | 独立全屏 | 文章 WebView 详情（iframe） |
-| `/tree/[chapterId]` | 独立全屏 | 体系二级列表 |
-| `/lab` + 9 个子页 | Lab 外壳 | 练习页复刻，不进主导航 |
-| `/api/wan/[...path]` | API | wanandroid 代理（会话中枢） |
-| `/api/httpbin/[...path]` | API | httpbin 代理（Lab 网络测试演示） |
+| 路由                                     | 归属     | 说明                                                   |
+| ---------------------------------------- | -------- | ------------------------------------------------------ |
+| `/`                                      | `(main)` | 首页博文流（Banner + 文章混合流，下拉刷新 + 触底加载） |
+| `/project` `/official` `/system` `/mine` | `(main)` | 项目 / 公众号 / 体系 / 我的                            |
+| `/login` `/register`                     | 独立全屏 | 登录 / 注册（注册即登录）                              |
+| `/article/web`                           | 独立全屏 | 文章 WebView 详情（iframe）                            |
+| `/tree/[chapterId]`                      | 独立全屏 | 体系二级列表                                           |
+| `/lab` + 9 个子页                        | Lab 外壳 | 练习页复刻，不进主导航                                 |
+| `/api/wan/[...path]`                     | API      | wanandroid 代理（会话中枢）                            |
+| `/api/httpbin/[...path]`                 | API      | httpbin 代理（Lab 网络测试演示）                       |
 
 ## 7. 与鸿蒙工程的映射
 
-| 鸿蒙（HM/Stage1/Calculator） | 本仓库 |
-| --- | --- |
-| 页面 `@Component`（HomePage…） | `src/views/*-view.tsx` + `src/app/(main)/*/page.tsx` |
-| `Tabs` + `play_tabs.json` + `TAB_ICONS` | `AppShell` + `lib/config/tabs.ts` |
-| `NavDestination` 全屏覆盖 | `(main)` 组之外的全屏路由 |
-| `wanClient` + 拦截器链 | `lib/wan/client.ts`（服务端）+ `/api/wan` 代理（会话） |
-| `CookieInterceptor` + Prefs `wan_cookie` | cookie jar `wan_auth`（HttpOnly）+ `mergeCookies` |
-| 4 个 ViewModel | `hooks/wan-queries.ts`（TanStack Query） |
-| `theme_palette.json` 18 token | `globals.css` 的 `--pal-*`（唯一来源） |
-| ThemeManager / 语言菜单 | next-themes / next-intl + `app_language` cookie |
-| AppStorage `wanLogged` / `wanUser` | `["wan","user"]` query（null = 未登录） |
+| 鸿蒙（HM/Stage1/Calculator）             | 本仓库                                                 |
+| ---------------------------------------- | ------------------------------------------------------ |
+| 页面 `@Component`（HomePage…）           | `src/views/*-view.tsx` + `src/app/(main)/*/page.tsx`   |
+| `Tabs` + `play_tabs.json` + `TAB_ICONS`  | `AppShell` + `lib/config/tabs.ts`                      |
+| `NavDestination` 全屏覆盖                | `(main)` 组之外的全屏路由                              |
+| `wanClient` + 拦截器链                   | `lib/wan/client.ts`（服务端）+ `/api/wan` 代理（会话） |
+| `CookieInterceptor` + Prefs `wan_cookie` | cookie jar `wan_auth`（HttpOnly）+ `mergeCookies`      |
+| 4 个 ViewModel                           | `hooks/wan-queries.ts`（TanStack Query）               |
+| `theme_palette.json` 18 token            | `globals.css` 的 `--pal-*`（唯一来源）                 |
+| ThemeManager / 语言菜单                  | next-themes / next-intl + `app_language` cookie        |
+| AppStorage `wanLogged` / `wanUser`       | `["wan","user"]` query（null = 未登录）                |
 
 ## 8. 已知约束与注意事项
 
