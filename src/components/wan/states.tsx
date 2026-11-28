@@ -2,11 +2,12 @@
 
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { friendlyWanError } from "@/lib/wan/error-message";
 import { cn } from "@/lib/utils";
 
 /*
- * 页面级错误态：复刻鸿蒙「居中错误文案 + 重试按钮」；
- * 文案直接展示 WanError.toString()（与鸿蒙 errorMsg 展示策略一致）。
+ * 页面级错误态：主文案为 WanError kind 映射的友好提示（随语言切换），
+ * 原始错误串作为详细信息小字保留（与鸿蒙 errorMsg 展示策略对齐）。
  */
 
 export function ErrorState({
@@ -18,19 +19,19 @@ export function ErrorState({
   onRetry: () => void;
   className?: string;
 }) {
-  const t = useTranslations("common");
-  const message =
-    error instanceof Error ? error.toString() : String(error ?? "");
+  const t = useTranslations();
+  const tErrors = useTranslations("errors");
+
   return (
-    <div
-      className={cn("flex flex-col items-center justify-center py-24", className)}
-      role="alert"
-    >
-      <p className="max-w-sm px-6 text-center text-sm break-all text-pal-text-secondary">
-        {message}
+    <div className={cn("flex flex-col items-center justify-center py-24", className)} role="alert">
+      <p className="max-w-sm px-6 text-center text-sm text-pal-text-secondary">
+        {friendlyWanError(error, (key) => t(key))}
+      </p>
+      <p className="mt-1 max-w-sm px-6 text-center text-xs break-all text-pal-text-tertiary">
+        {tErrors("detailLabel")}: {error instanceof Error ? error.toString() : String(error ?? "")}
       </p>
       <Button variant="outline" size="sm" onClick={onRetry} className="mt-4">
-        {t("retry")}
+        {t("common.retry")}
       </Button>
     </div>
   );

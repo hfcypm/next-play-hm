@@ -95,6 +95,17 @@ export default {
     passwordShort: "Password must be at least 6 characters",
     passwordMismatch: "Passwords do not match",
     networkGeneric: "Network hiccup, please try again later",
+    kindNetwork: "Network connection failed. Check your connection and retry.",
+    kindTimeout: "Request timed out. Please try again later.",
+    kindServer: "Server hiccup. Please try again later.",
+    kindClient: "Bad request. Please try again later.",
+    kindParse: "Failed to load data. Please try again later.",
+    boundaryTitle: "Something went wrong",
+    boundaryHint: "Try again, or come back later.",
+    notFoundTitle: "Page not found",
+    notFoundHint: "The page you are looking for does not exist or has been removed.",
+    backHome: "Back to home",
+    detailLabel: "Details",
   },
 
   webDetail: {

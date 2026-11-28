@@ -1,21 +1,13 @@
 "use client";
 
-import {
-  useInfiniteQuery,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { z } from "zod";
 import { toast } from "sonner";
-import {
-  apiWan,
-  apiWanData,
-  apiWanForm,
-  apiWanGet,
-} from "@/lib/wan/api-client";
+import { apiWan, apiWanData, apiWanForm, apiWanGet } from "@/lib/wan/api-client";
 import { WanError } from "@/lib/wan/error";
+import { friendlyWanError } from "@/lib/wan/error-message";
 import { ARTICLE_PAGE_SIZE, toArticle } from "@/lib/wan/repositories/article";
 import { toProjectItem } from "@/lib/wan/repositories/project";
 import type {
@@ -55,29 +47,23 @@ export interface PageData<T> {
 async function fetchArticlePage(page: number): Promise<PageData<Article>> {
   const dto = await apiWanData(
     articlePageDtoSchema,
-    `/article/list/${page}/json?page_size=${ARTICLE_PAGE_SIZE}`
+    `/article/list/${page}/json?page_size=${ARTICLE_PAGE_SIZE}`,
   );
   return { items: dto.datas.map(toArticle), over: dto.over };
 }
 
-async function fetchProjectPage(
-  cid: number,
-  page: number
-): Promise<PageData<ProjectItem>> {
+async function fetchProjectPage(cid: number, page: number): Promise<PageData<ProjectItem>> {
   const dto = await apiWanData(
     projectPageDtoSchema,
-    `/project/list/${page}/json?cid=${cid}&page_size=30`
+    `/project/list/${page}/json?cid=${cid}&page_size=30`,
   );
   return { items: dto.datas.map(toProjectItem), over: dto.over };
 }
 
-async function fetchWxArticlePage(
-  id: number,
-  page: number
-): Promise<PageData<Article>> {
+async function fetchWxArticlePage(id: number, page: number): Promise<PageData<Article>> {
   const dto = await apiWanData(
     articlePageDtoSchema,
-    `/wxarticle/list/${id}/${page}/json?page_size=30`
+    `/wxarticle/list/${id}/${page}/json?page_size=30`,
   );
   return { items: dto.datas.map(toArticle), over: dto.over };
 }
@@ -136,10 +122,7 @@ export function useProjectTabs(initial?: ProjectTab[]) {
 }
 
 /** 指定分类的项目列表（page 从 1 起） */
-export function useProjectArticles(
-  cid: number | null,
-  initial?: PageData<ProjectItem>
-) {
+export function useProjectArticles(cid: number | null, initial?: PageData<ProjectItem>) {
   return useInfiniteQuery({
     queryKey: ["wan", "project", "list", cid],
     queryFn: ({ pageParam }) => fetchProjectPage(cid as number, pageParam),
@@ -148,9 +131,7 @@ export function useProjectArticles(
       pageHasNext(last) ? lastPageParam + 1 : undefined,
     enabled: cid !== null,
     initialData:
-      initial !== undefined && cid !== null
-        ? { pages: [initial], pageParams: [1] }
-        : undefined,
+      initial !== undefined && cid !== null ? { pages: [initial], pageParams: [1] } : undefined,
   });
 }
 
@@ -177,9 +158,7 @@ export function useWxArticles(id: number | null, initial?: PageData<Article>) {
       pageHasNext(last) ? lastPageParam + 1 : undefined,
     enabled: id !== null,
     initialData:
-      initial !== undefined && id !== null
-        ? { pages: [initial], pageParams: [1] }
-        : undefined,
+      initial !== undefined && id !== null ? { pages: [initial], pageParams: [1] } : undefined,
   });
 }
 
@@ -235,14 +214,9 @@ export function useUser() {
 /** 登录 mutation：成功后失效用户缓存（代理已推进 wan_auth cookie） */
 export function useLogin() {
   const queryClient = useQueryClient();
+  const t = useTranslations();
   return useMutation({
-    mutationFn: async ({
-      username,
-      password,
-    }: {
-      username: string;
-      password: string;
-    }) => {
+    mutationFn: async ({ username, password }: { username: string; password: string }) => {
       const result = await apiWanForm<unknown>("/user/login", {
         username,
         password,
@@ -256,7 +230,7 @@ export function useLogin() {
       await queryClient.invalidateQueries({ queryKey: ["wan", "user"] });
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.toString() : String(error));
+      toast.error(friendlyWanError(error, (key) => t(key)));
     },
   });
 }
@@ -264,6 +238,7 @@ export function useLogin() {
 /** 注册 mutation：注册即登录（服务端直接下发 cookie），成功后失效用户缓存 */
 export function useRegister() {
   const queryClient = useQueryClient();
+  const t = useTranslations();
   return useMutation({
     mutationFn: async ({
       username,
@@ -288,7 +263,7 @@ export function useRegister() {
       await queryClient.invalidateQueries({ queryKey: ["wan", "user"] });
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.toString() : String(error));
+      toast.error(friendlyWanError(error, (key) => t(key)));
     },
   });
 }

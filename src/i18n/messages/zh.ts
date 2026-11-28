@@ -95,6 +95,17 @@ export default {
     passwordShort: "密码至少 6 位",
     passwordMismatch: "两次输入的密码不一致",
     networkGeneric: "网络开小差了，请稍后重试",
+    kindNetwork: "网络连接失败，请检查网络后重试",
+    kindTimeout: "请求超时，请稍后重试",
+    kindServer: "服务器开小差了，请稍后重试",
+    kindClient: "请求出错，请稍后重试",
+    kindParse: "数据加载异常，请稍后重试",
+    boundaryTitle: "页面出错了",
+    boundaryHint: "刷新重试，或稍后再来",
+    notFoundTitle: "页面走丢了",
+    notFoundHint: "你要找的页面不存在或已被移除",
+    backHome: "回到首页",
+    detailLabel: "详细信息",
   },
 
   webDetail: {

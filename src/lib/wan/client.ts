@@ -1,20 +1,21 @@
 import { z } from "zod";
 import { WAN_ERROR_KIND, WanError } from "./error";
 import type { WanResult } from "./types";
+import { env } from "@/lib/config/env";
 
 /*
  * 服务端 wanandroid 请求客户端：复刻鸿蒙 wanClient + 拦截器链的行为。
- * - 超时：连接+读 15s（对应 setReadTimeout(15000)）
- * - 重试：仅幂等 GET 且可重试错误（NETWORK/TIMEOUT），指数退避 500ms * 2^attempt，
- *   默认重试 2 次；POST 立即抛出防重复提交（对应 RetryInterceptor(2, 500)）
+ * - 超时/重试参数来自 env（默认对应 setReadTimeout(15000) + RetryInterceptor(2, 500)）
+ * - 重试：仅幂等 GET 且可重试错误（NETWORK/TIMEOUT），指数退避 base * 2^attempt；
+ *   POST 立即抛出防重复提交
  * - 业务码：errorCode !== 0 统一抛 WanError(BUSINESS)，调用方只 catch 一种类型
  * - set-cookie 全量回传调用方（CookieInterceptor 的合并逻辑在 session 层做）
  */
 
-export const WAN_BASE_URL = "https://www.wanandroid.com";
-const READ_TIMEOUT_MS = 15000;
-const MAX_RETRIES = 2;
-const BASE_DELAY_MS = 500;
+export const WAN_BASE_URL = env.WAN_BASE_URL;
+const READ_TIMEOUT_MS = env.WAN_READ_TIMEOUT_MS;
+const MAX_RETRIES = env.WAN_MAX_RETRIES;
+const BASE_DELAY_MS = env.WAN_RETRY_BASE_DELAY_MS;
 
 export interface WanRequestInit {
   method?: "GET" | "POST";
@@ -51,7 +52,7 @@ function buildUrl(path: string, query?: WanRequestInit["query"]): string {
 
 async function doRealRequest(
   url: string,
-  init: WanRequestInit
+  init: WanRequestInit,
 ): Promise<{ result: WanResult<unknown>; setCookies: string[]; costMs: number }> {
   const start = Date.now();
   const headers: Record<string, string> = {};
@@ -84,9 +85,7 @@ async function doRealRequest(
 
   const costMs = Date.now() - start;
   const setCookies =
-    typeof response.headers.getSetCookie === "function"
-      ? response.headers.getSetCookie()
-      : [];
+    typeof response.headers.getSetCookie === "function" ? response.headers.getSetCookie() : [];
 
   if (!response.ok) {
     throw WanError.fromStatus(response.status);
@@ -116,7 +115,7 @@ async function doRealRequest(
 export async function wanRequest<T>(
   schema: z.ZodType<T>,
   path: string,
-  init: WanRequestInit = {}
+  init: WanRequestInit = {},
 ): Promise<WanCall<T>> {
   const url = buildUrl(path, init.query);
   const isGet = (init.method ?? "GET") === "GET";
@@ -163,7 +162,7 @@ export async function wanRequest<T>(
 /** 不关心 data 结构、只判业务码的裸请求（如 /user/logout/json） */
 export async function wanRequestRaw(
   path: string,
-  init: WanRequestInit = {}
+  init: WanRequestInit = {},
 ): Promise<WanCall<unknown>> {
   return wanRequest(z.unknown(), path, init);
 }
