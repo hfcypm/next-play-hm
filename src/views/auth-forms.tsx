@@ -19,7 +19,7 @@ import { useLogin, useRegister, useUser } from "@/hooks/wan-queries";
  * 已登录自动跳回 Mine（对应 onShown 检测已登录自动 pop 的净效果）。
  */
 
-/** 顶栏 + 表单卡的公共外壳 */
+/** 顶栏 + 表单卡的公共外壳（w-full：body 为 flex 容器，auto-margin 子项会 fit-content 收缩） */
 function AuthShell({
   title,
   children,
@@ -29,7 +29,7 @@ function AuthShell({
 }) {
   const router = useRouter();
   return (
-    <div className="mx-auto min-h-dvh max-w-md px-5 pt-2 md:flex md:flex-col md:justify-center">
+    <div className="mx-auto w-full min-h-dvh max-w-md px-5 pt-2 md:flex md:flex-col md:justify-center">
       <div className="flex h-[56px] items-center gap-3">
         <button
           type="button"

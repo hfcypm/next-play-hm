@@ -25,7 +25,7 @@ export default async function LabIndexPage() {
   const t = await getTranslations("lab");
 
   return (
-    <div className="mx-auto max-w-xl px-4 pt-3 pb-16">
+    <div className="mx-auto w-full max-w-xl px-4 pt-3 pb-16">
       <h1 className="pt-3 text-[26px] font-bold text-pal-text-primary">
         {t("title")}
       </h1>

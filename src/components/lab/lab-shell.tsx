@@ -19,7 +19,7 @@ export function LabShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mx-auto min-h-dvh max-w-xl px-4 pt-3 pb-16">
+    <div className="mx-auto w-full min-h-dvh max-w-xl px-4 pt-3 pb-16">
       <div className="flex h-12 items-center gap-3">
         <Link
           href="/lab"
