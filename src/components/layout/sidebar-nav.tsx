@@ -56,18 +56,6 @@ export function SidebarNav({ className }: { className?: string }) {
           );
         })}
       </nav>
-      <div className="mt-auto space-y-1.5 px-6 pb-6 text-xs text-pal-text-tertiary">
-        {/* Web 新增：数据来源官网署名入口（对应页脚 © 位置，新标签页外跳） */}
-        <a
-          href="https://www.wanandroid.com/"
-          target="_blank"
-          rel="noreferrer noopener"
-          className="block transition-colors hover:text-pal-text-primary"
-        >
-          {t("common.officialSite")} ↗
-        </a>
-        <p>© 2026 PlayHM</p>
-      </div>
     </aside>
   );
 }

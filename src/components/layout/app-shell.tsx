@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { BottomBar } from "./bottom-bar";
+import { PageFooter } from "./page-footer";
 import { SidebarNav } from "./sidebar-nav";
 import { TopNav } from "./top-nav";
 
@@ -10,6 +11,7 @@ import { TopNav } from "./top-nav";
  * - ≥1280px：左侧边栏
  * 各形态用 Tailwind 断点互斥显隐；主内容按形态预留让位空间，
  * 移动端底部预留底栏高度（84px = 底栏 60 + 上下悬浮空间 24）。
+ * 内容区尾部挂公共页脚（官网署名 + 版权）。
  */
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -17,7 +19,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="min-h-dvh">
       <TopNav className="hidden md:block xl:hidden" />
       <SidebarNav className="hidden xl:block" />
-      <main className="pb-24 md:pb-8 xl:pl-[220px]">{children}</main>
+      <main className="pb-24 md:pb-8 xl:pl-[220px]">
+        {children}
+        <PageFooter />
+      </main>
       <BottomBar className="md:hidden" />
     </div>
   );
