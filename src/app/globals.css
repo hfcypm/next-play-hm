@@ -1,26 +1,226 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * 主题调色板：复刻鸿蒙工程 rawfile/theme_palette.json 的 18 个 token（light/dark 两套）。
+ * shadcn 语义变量（--card/--primary/--border…）直接映射自 pal-* 原始值，
+ * 使 shadcn 组件自动跟随鸿蒙调色板；pal-* 经 @theme inline 暴露为工具类（bg-pal-bar 等）。
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* —— 背景 180° 三段渐变 —— */
+  --pal-bg-top: #e3eaf5;
+  --pal-bg-mid: #f4f6fa;
+  --pal-bg-bottom: #eaeef5;
+
+  /* —— 玻璃卡三件套 —— */
+  --pal-card: rgba(255, 255, 255, 0.6);
+  --pal-card-border: rgba(255, 255, 255, 0.6);
+  --pal-card-shadow: rgba(50, 65, 90, 0.08);
+
+  /* —— 文字三级 —— */
+  --pal-text-primary: #333333;
+  --pal-text-secondary: #666666;
+  --pal-text-tertiary: #999999;
+
+  /* —— 强调 / 弱化 —— */
+  --pal-accent: #e8423f;
+  --pal-idle: #8a8f99;
+
+  /* —— 选中胶囊 —— */
+  --pal-pill: rgba(255, 255, 255, 0.92);
+  --pal-pill-shadow: rgba(50, 65, 90, 0.12);
+
+  /* —— 悬浮底栏 —— */
+  --pal-bar: rgba(255, 255, 255, 0.78);
+  --pal-bar-border: rgba(255, 255, 255, 0.7);
+  --pal-bar-shadow: rgba(50, 65, 90, 0.15);
+
+  /* —— shadcn 语义映射 —— */
+  --background: var(--pal-bg-mid);
+  --foreground: var(--pal-text-primary);
+  --card: var(--pal-card);
+  --card-foreground: var(--pal-text-primary);
+  --popover: rgba(255, 255, 255, 0.96);
+  --popover-foreground: var(--pal-text-primary);
+  --primary: var(--pal-accent);
+  --primary-foreground: #ffffff;
+  --secondary: rgba(255, 255, 255, 0.45);
+  --secondary-foreground: var(--pal-text-primary);
+  --muted: rgba(51, 65, 85, 0.06);
+  --muted-foreground: var(--pal-text-secondary);
+  --accent: rgba(232, 66, 63, 0.1);
+  --accent-foreground: var(--pal-accent);
+  --destructive: #e8423f;
+  --border: rgba(50, 65, 90, 0.08);
+  --input: rgba(255, 255, 255, 0.72);
+  --ring: var(--pal-accent);
+  --chart-1: #e8423f;
+  --chart-2: #e3a23f;
+  --chart-3: #3fae7a;
+  --chart-4: #3f6fe3;
+  --chart-5: #8a5fe3;
+  --radius: 1rem;
+  --sidebar: var(--pal-bg-mid);
+  --sidebar-foreground: var(--pal-text-primary);
+  --sidebar-primary: var(--pal-accent);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: rgba(255, 255, 255, 0.6);
+  --sidebar-accent-foreground: var(--pal-text-primary);
+  --sidebar-border: rgba(50, 65, 90, 0.08);
+  --sidebar-ring: var(--pal-accent);
+}
+
+.dark {
+  --pal-bg-top: #0f1420;
+  --pal-bg-mid: #151b2c;
+  --pal-bg-bottom: #101626;
+
+  --pal-card: rgba(255, 255, 255, 0.07);
+  --pal-card-border: rgba(255, 255, 255, 0.08);
+  --pal-card-shadow: rgba(0, 0, 0, 0.3);
+
+  --pal-text-primary: #eceff7;
+  --pal-text-secondary: #a6afc2;
+  --pal-text-tertiary: #6c7590;
+
+  --pal-accent: #ff7866;
+  --pal-idle: #8a93a6;
+
+  --pal-pill: rgba(46, 54, 74, 0.95);
+  --pal-pill-shadow: rgba(0, 0, 0, 0.35);
+
+  --pal-bar: rgba(20, 26, 42, 0.8);
+  --pal-bar-border: rgba(255, 255, 255, 0.1);
+  --pal-bar-shadow: rgba(0, 0, 0, 0.4);
+
+  --background: var(--pal-bg-mid);
+  --foreground: var(--pal-text-primary);
+  --card: var(--pal-card);
+  --card-foreground: var(--pal-text-primary);
+  --popover: rgba(30, 37, 56, 0.96);
+  --popover-foreground: var(--pal-text-primary);
+  --primary: var(--pal-accent);
+  --primary-foreground: #ffffff;
+  --secondary: rgba(255, 255, 255, 0.08);
+  --secondary-foreground: var(--pal-text-primary);
+  --muted: rgba(255, 255, 255, 0.05);
+  --muted-foreground: var(--pal-text-secondary);
+  --accent: rgba(255, 120, 102, 0.14);
+  --accent-foreground: var(--pal-accent);
+  --destructive: #ff7866;
+  --border: rgba(255, 255, 255, 0.08);
+  --input: rgba(255, 255, 255, 0.05);
+  --ring: var(--pal-accent);
+  --chart-1: #ff7866;
+  --chart-2: #e3a23f;
+  --chart-3: #3fae7a;
+  --chart-4: #5f8fff;
+  --chart-5: #a678ff;
+  --sidebar: var(--pal-bg-mid);
+  --sidebar-foreground: var(--pal-text-primary);
+  --sidebar-primary: var(--pal-accent);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: rgba(255, 255, 255, 0.07);
+  --sidebar-accent-foreground: var(--pal-text-primary);
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+  --sidebar-ring: var(--pal-accent);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* —— 鸿蒙调色板工具类（bg-pal-* / text-pal-* / border-pal-*）—— */
+  --color-pal-bg-top: var(--pal-bg-top);
+  --color-pal-bg-mid: var(--pal-bg-mid);
+  --color-pal-bg-bottom: var(--pal-bg-bottom);
+  --color-pal-card: var(--pal-card);
+  --color-pal-card-border: var(--pal-card-border);
+  --color-pal-text-primary: var(--pal-text-primary);
+  --color-pal-text-secondary: var(--pal-text-secondary);
+  --color-pal-text-tertiary: var(--pal-text-tertiary);
+  --color-pal-accent: var(--pal-accent);
+  --color-pal-idle: var(--pal-idle);
+  --color-pal-pill: var(--pal-pill);
+  --color-pal-pill-shadow: var(--pal-pill-shadow);
+  --color-pal-bar: var(--pal-bar);
+  --color-pal-bar-border: var(--pal-bar-border);
+  --color-pal-bar-shadow: var(--pal-bar-shadow);
+
+  /* —— 阴影 token（对应鸿蒙卡片/底栏投影）—— */
+  --shadow-glass: 0 4px 10px var(--pal-card-shadow);
+  --shadow-glass-lg: 0 6px 16px var(--pal-card-shadow);
+  --shadow-bar: 0 -4px 20px var(--pal-bar-shadow);
+  --shadow-pill: 0 2px 8px var(--pal-pill-shadow);
+
+  /* —— 中文字体栈兜底（Geist 不含 CJK）—— */
+  --font-sans:
+    var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
+    "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", "Noto Sans SC",
+    sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+/* 全局背景：180° 三段渐变，fixed 避免滚动时重复 */
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: linear-gradient(
+    180deg,
+    var(--pal-bg-top) 0%,
+    var(--pal-bg-mid) 40%,
+    var(--pal-bg-bottom) 100%
+  );
+  background-attachment: fixed;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
 }

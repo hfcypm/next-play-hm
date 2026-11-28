@@ -1,0 +1,169 @@
+import { z } from "zod";
+import { WAN_ERROR_KIND, WanError } from "./error";
+import type { WanResult } from "./types";
+
+/*
+ * 服务端 wanandroid 请求客户端：复刻鸿蒙 wanClient + 拦截器链的行为。
+ * - 超时：连接+读 15s（对应 setReadTimeout(15000)）
+ * - 重试：仅幂等 GET 且可重试错误（NETWORK/TIMEOUT），指数退避 500ms * 2^attempt，
+ *   默认重试 2 次；POST 立即抛出防重复提交（对应 RetryInterceptor(2, 500)）
+ * - 业务码：errorCode !== 0 统一抛 WanError(BUSINESS)，调用方只 catch 一种类型
+ * - set-cookie 全量回传调用方（CookieInterceptor 的合并逻辑在 session 层做）
+ */
+
+export const WAN_BASE_URL = "https://www.wanandroid.com";
+const READ_TIMEOUT_MS = 15000;
+const MAX_RETRIES = 2;
+const BASE_DELAY_MS = 500;
+
+export interface WanRequestInit {
+  method?: "GET" | "POST";
+  /** 上游鉴权 cookie 合并串 */
+  cookie?: string;
+  /** 表单参数（x-www-form-urlencoded，wanandroid 登录/注册必须表单提交） */
+  form?: Record<string, string>;
+  /** JSON 请求体 */
+  body?: unknown;
+  /** 追加查询参数（自动 encodeURIComponent） */
+  query?: Record<string, string | number | undefined>;
+  /** 视为「不抛错」的业务码（如 -1001 未登录），外壳原样返回给调用方自行处理 */
+  acceptBusinessCodes?: readonly number[];
+}
+
+export interface WanCall<T> {
+  result: WanResult<T>;
+  /** 上游全部 set-cookie 原始值（供 session 层合并回写） */
+  setCookies: string[];
+  costMs: number;
+}
+
+function buildUrl(path: string, query?: WanRequestInit["query"]): string {
+  const url = new URL(path, WAN_BASE_URL);
+  if (query) {
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== undefined) {
+        url.searchParams.set(key, String(value));
+      }
+    }
+  }
+  return url.toString();
+}
+
+async function doRealRequest(
+  url: string,
+  init: WanRequestInit
+): Promise<{ result: WanResult<unknown>; setCookies: string[]; costMs: number }> {
+  const start = Date.now();
+  const headers: Record<string, string> = {};
+  if (init.cookie) {
+    headers["cookie"] = init.cookie;
+  }
+  let body: string | undefined;
+  if (init.form) {
+    headers["content-type"] = "application/x-www-form-urlencoded";
+    body = Object.entries(init.form)
+      .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+      .join("&");
+  } else if (init.body !== undefined) {
+    headers["content-type"] = "application/json";
+    body = JSON.stringify(init.body);
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: init.method ?? "GET",
+      headers,
+      body,
+      cache: "no-store",
+      signal: AbortSignal.timeout(READ_TIMEOUT_MS),
+    });
+  } catch (error) {
+    throw WanError.from(error);
+  }
+
+  const costMs = Date.now() - start;
+  const setCookies =
+    typeof response.headers.getSetCookie === "function"
+      ? response.headers.getSetCookie()
+      : [];
+
+  if (!response.ok) {
+    throw WanError.fromStatus(response.status);
+  }
+
+  let text: string;
+  try {
+    text = await response.text();
+  } catch (error) {
+    throw WanError.from(error);
+  }
+
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    throw WanError.parse(`JSON 解析失败: ${text.slice(0, 120)}`);
+  }
+
+  return { result: json as WanResult<unknown>, setCookies, costMs };
+}
+
+/**
+ * 请求 wanandroid 并做 zod 校验，返回带外壳的结果。
+ * 业务错误（errorCode !== 0）抛 WanError(BUSINESS)；schema 校验失败抛 WanError(PARSE)。
+ */
+export async function wanRequest<T>(
+  schema: z.ZodType<T>,
+  path: string,
+  init: WanRequestInit = {}
+): Promise<WanCall<T>> {
+  const url = buildUrl(path, init.query);
+  const isGet = (init.method ?? "GET") === "GET";
+  const maxRetries = isGet ? MAX_RETRIES : 0;
+
+  let lastError: WanError | null = null;
+  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    if (attempt > 0) {
+      // 指数退避：500ms → 1000ms（对应 RetryInterceptor baseDelay * 2^attempt）
+      await new Promise((resolve) => setTimeout(resolve, BASE_DELAY_MS * 2 ** (attempt - 1)));
+    }
+    try {
+      const { result, setCookies, costMs } = await doRealRequest(url, init);
+      const accepted = init.acceptBusinessCodes?.includes(result.errorCode) ?? false;
+      if (result.errorCode !== 0 && !accepted) {
+        throw WanError.business(result.errorCode, result.errorMsg);
+      }
+      const parsed = accepted
+        ? { success: true as const, data: result.data }
+        : schema.safeParse(result.data);
+      if (!parsed.success) {
+        throw WanError.parse(`响应结构不符: ${path} ${parsed.error.message}`);
+      }
+      return {
+        result: {
+          errorCode: result.errorCode,
+          errorMsg: result.errorMsg,
+          data: parsed.data as T,
+        },
+        setCookies,
+        costMs,
+      };
+    } catch (error) {
+      lastError = WanError.from(error);
+      // 仅幂等 GET 的传输类错误进入下一轮重试
+      if (!(isGet && lastError.isRetryable && attempt < maxRetries)) {
+        throw lastError;
+      }
+    }
+  }
+  throw lastError ?? new WanError(WAN_ERROR_KIND.NETWORK, -1, "请求失败");
+}
+
+/** 不关心 data 结构、只判业务码的裸请求（如 /user/logout/json） */
+export async function wanRequestRaw(
+  path: string,
+  init: WanRequestInit = {}
+): Promise<WanCall<unknown>> {
+  return wanRequest(z.unknown(), path, init);
+}

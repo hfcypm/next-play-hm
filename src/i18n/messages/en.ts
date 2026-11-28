@@ -1,0 +1,135 @@
+/*
+ * English copy: ported from HarmonyOS resources/en_US/element/string.json.
+ * Keys mirror the zh table exactly.
+ */
+export default {
+  appName: "PlayHM",
+
+  tabs: {
+    home: "Articles",
+    project: "Projects",
+    official: "Accounts",
+    system: "System",
+    mine: "Me",
+  },
+
+  common: {
+    loading: "Loading…",
+    retry: "Retry",
+    cancel: "Cancel",
+    confirm: "OK",
+    refresh: "Refresh",
+  },
+
+  list: {
+    noMore: "— End of list —",
+  },
+
+  home: {
+    loadFailed: "Failed to load",
+  },
+
+  project: {
+    loadTabsFailed: "Failed to load categories",
+  },
+
+  official: {
+    title: "Accounts",
+  },
+
+  system: {
+    title: "System",
+    noSections: "No subsections under this chapter",
+    sectionCountSuffix: "",
+  },
+
+  mine: {
+    title: "Me",
+    notLoggedIn: "Not signed in",
+    loginHint: "Sign in to sync your coins and favorites",
+    goLogin: "Sign In",
+    statCoin: "Coins",
+    statLevel: "Level",
+    statRank: "Rank",
+    settingLanguage: "Language",
+    settingTheme: "Theme",
+    logout: "Sign Out",
+    logoutConfirm: "Sign out of this account?",
+  },
+
+  theme: {
+    system: "Follow System",
+    light: "Light",
+    dark: "Dark",
+  },
+
+  language: {
+    system: "Follow System",
+    zh: "简体中文",
+    en: "English",
+    changedToast: "Language switched",
+  },
+
+  login: {
+    title: "Sign In",
+    usernameHint: "Username",
+    passwordHint: "Password",
+    submit: "Sign In",
+    toRegister: "No account? Register",
+    success: "Signed in",
+    alreadyLogged: "Already signed in, going back",
+  },
+
+  register: {
+    title: "Register",
+    usernameHint: "Username",
+    passwordHint: "Password",
+    confirmHint: "Confirm Password",
+    submit: "Register",
+    toLogin: "Have an account? Sign In",
+    success: "Registered",
+  },
+
+  errors: {
+    usernameShort: "Username must be at least 3 characters",
+    passwordShort: "Password must be at least 6 characters",
+    passwordMismatch: "Passwords do not match",
+    networkGeneric: "Network hiccup, please try again later",
+  },
+
+  webDetail: {
+    openInNewTab: "Open in new tab",
+    blockedTitle: "Page failed to open",
+    blockedHint: "This site does not allow embedding. Try opening in a new tab.",
+    reload: "Reload",
+    back: "Back",
+  },
+
+  lab: {
+    title: "Lab",
+    subtitle: "Web ports of the HarmonyOS practice pages",
+    calculator: "Calculator",
+    calculatorDesc: "Arithmetic calculator",
+    pixelConvert: "Size Convert",
+    pixelConvertDesc: "px / rem / vw converter",
+    provinceCity: "Province & City",
+    provinceCityDesc: "Cascading region picker",
+    luckyDraw: "Lucky Draw",
+    luckyDrawDesc: "Grid lottery wheel",
+    todoList: "Todo List",
+    todoListDesc: "Local todo CRUD",
+    goalManager: "Goal Manager",
+    goalManagerDesc: "Goal progress manager",
+    swiper: "Swiper",
+    swiperDesc: "Carousel example",
+    nav: "Navigation Demo",
+    navDesc: "Nested routing demo",
+    netTest: "Network Test",
+    netTestDesc: "httpbin connectivity demo",
+    runGet: "GET raw response",
+    runGetTyped: "GET typed response",
+    runPost: "POST JSON",
+    statusPrefix: "Status",
+    costPrefix: "Cost",
+  },
+} as const;

@@ -1,0 +1,95 @@
+/*
+ * UI 模型层：复刻鸿蒙 data/ 下各模型类（Article/Banner/…）。
+ * DTO → UI 模型的转换只发生在各仓库文件内（与鸿蒙约定一致），本文件只定义形状。
+ */
+
+/** 文章（首页文章流 / 体系二级目录文章共用） */
+export interface Article {
+  id: number;
+  title: string;
+  author: string;
+  /** 章节：superChapterName/chapterName 拼接 */
+  chapter: string;
+  /** niceDate 原样展示 */
+  time: string;
+  desc: string;
+  link: string;
+}
+
+/** 轮播图 */
+export interface Banner {
+  id: number;
+  title: string;
+  imageUrl: string;
+  link: string;
+}
+
+/** 项目分类标签 */
+export interface ProjectTab {
+  id: number;
+  name: string;
+}
+
+/** 项目条目 */
+export interface ProjectItem {
+  id: number;
+  title: string;
+  desc: string;
+  cover: string;
+  author: string;
+  time: string;
+  link: string;
+}
+
+/** 体系一级分类 + 二级目录 */
+export interface TreeChapter {
+  id: number;
+  name: string;
+  sections: TreeSection[];
+}
+export interface TreeSection {
+  id: number;
+  name: string;
+}
+
+export interface TreeArticlePage {
+  articles: Article[];
+  over: boolean;
+}
+
+export interface ArticlePage {
+  articles: Article[];
+  over: boolean;
+}
+
+export interface ProjectPage {
+  items: ProjectItem[];
+  over: boolean;
+}
+
+/** 公众号分类 */
+export interface WxChapter {
+  id: number;
+  name: string;
+}
+
+/** 可序列化的用户模型（对应鸿蒙 User.toJson / AppStorage 'wanUser'） */
+export interface User {
+  id: number;
+  username: string;
+  nickname: string;
+  email: string;
+  icon: string;
+  coinCount: number;
+  level: number;
+  rank: number;
+}
+
+/** 昵称优先兜底用户名（对应鸿蒙 User.displayName） */
+export function userDisplayName(user: User | null): string {
+  if (!user) {
+    return "";
+  }
+  const nickname = user.nickname.trim();
+  return nickname === "" ? user.username : nickname;
+}
