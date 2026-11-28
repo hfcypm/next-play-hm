@@ -150,6 +150,7 @@ flowchart LR
 - 降级策略：banner 失败静默降级为空数组（对应 HomeViewModel）；文章失败保留旧列表，仅空列表时展示错误态。
 - 登录态：`useUser`（-1001 → null）、`useLogin` / `useRegister` / `useLogout` mutation，成功/失败都失效 `["wan","user"]` 缓存（对应「请求失败也照样清本地」）。
 - 全局 QueryClient 配置：`refetchOnWindowFocus: false`、`retry: 1`、`staleTime: 30s`，数据新鲜度由页面显式刷新（下拉刷新/切页签）驱动。
+- **服务端缓存**（`lib/wan/client.ts`）：公共 GET（不带 cookie）进 Next 数据缓存 `revalidate 120s`——同一份内容全用户共享，重复导航免跨网络回源；带 cookie 或写请求恒 `no-store`（会话不可缓存）。部署端 Vercel 函数区域固定 `hkg1`（`vercel.json`），贴近国内用户与上游，避免默认美东区域的跨太平洋链路。
 
 ### 5.4 布局系统与配置驱动页签
 
