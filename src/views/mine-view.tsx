@@ -28,11 +28,10 @@ import { userDisplayName } from "@/lib/wan/models";
 import { cn } from "@/lib/utils";
 
 /*
- * 我的页视图（对应鸿蒙 Mine）：用户卡 + 设置卡（语言/主题/官网外链）+ 退出登录。
+ * 我的页视图（对应鸿蒙 Mine）：用户卡 + 设置卡（语言/主题）+ 退出登录。
  * - 登录态由 useUser() 订阅（对应 AppStorage wanLogged/wanUser 全局发布）
  * - 主题三态经 next-themes（对应 ThemeManager.setMode，即时生效）
  * - 语言三态经 Server Action 写 cookie + router.refresh（对应语言菜单，Web 即时生效）
- * - 官网行是 Web 新增的数据来源署名入口（原版无此行），新标签页打开 wanandroid.com
  * - 退出经 AlertDialog 二次确认（对应 AlertDialog「确定退出当前账号？」）
  */
 
@@ -90,7 +89,7 @@ export function MineView({ languageMode }: { languageMode: LanguageMode }) {
         )}
       </GlassCard>
 
-      {/* 设置卡：语言 / 主题 两行点击弹磨砂菜单；官网行外跳新标签页 */}
+      {/* 设置卡：语言 / 主题 两行，行点击弹磨砂菜单 */}
       <GlassCard variant="lg" className="mx-4 mt-4 overflow-hidden p-0">
         <SettingRow
           label={t("mine.settingLanguage")}
@@ -98,16 +97,6 @@ export function MineView({ languageMode }: { languageMode: LanguageMode }) {
         />
         <div className="mx-4 h-px bg-pal-card-border" />
         <SettingRow label={t("mine.settingTheme")} popover={<ThemeMenu />} />
-        <div className="mx-4 h-px bg-pal-card-border" />
-        <a
-          href="https://www.wanandroid.com/"
-          target="_blank"
-          rel="noreferrer noopener"
-          className="flex h-[52px] w-full items-center justify-between px-4"
-        >
-          <span className="text-[15px] text-pal-text-primary">{t("common.officialSite")}</span>
-          <span className="text-[13px] text-pal-text-tertiary">›</span>
-        </a>
       </GlassCard>
 
       {/* 退出登录：固定底部样式由流内留白承担（登录态才显示） */}
