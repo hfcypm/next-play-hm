@@ -17,6 +17,13 @@ const READ_TIMEOUT_MS = env.WAN_READ_TIMEOUT_MS;
 const MAX_RETRIES = env.WAN_MAX_RETRIES;
 const BASE_DELAY_MS = env.WAN_RETRY_BASE_DELAY_MS;
 
+/**
+ * 公共 GET 进 Next 数据缓存的时长（秒）。
+ * 列表内容对所有用户一致，短缓存即可让重复导航免于跨网络回源 wanandroid；
+ * 带 cookie 的用户态请求不受此值影响（恒 no-store）。
+ */
+const PUBLIC_GET_REVALIDATE_SECONDS = 120;
+
 export interface WanRequestInit {
   method?: "GET" | "POST";
   /** 上游鉴权 cookie 合并串 */
@@ -71,12 +78,17 @@ async function doRealRequest(
   }
 
   let response: Response;
+  const isGet = (init.method ?? "GET") === "GET";
   try {
     response = await fetch(url, {
       method: init.method ?? "GET",
       headers,
       body,
-      cache: "no-store",
+      // 缓存策略：公共 GET（无用户态）走 Next 数据缓存，函数同区域跨请求复用上游
+      // 响应；带 cookie 或写请求保持 no-store（登录态/会话不可缓存）
+      ...(isGet && !init.cookie
+        ? { next: { revalidate: PUBLIC_GET_REVALIDATE_SECONDS } }
+        : { cache: "no-store" as const }),
       signal: AbortSignal.timeout(READ_TIMEOUT_MS),
     });
   } catch (error) {
