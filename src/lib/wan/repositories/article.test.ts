@@ -4,6 +4,7 @@ import { toArticle } from "./article";
 /*
  * DTO → UI 模型转换回归：author 兜底链与 chapter 拼接（对应鸿蒙
  * ArticleRepository.toArticle 的唯一转换发生地）。
+ * base 不含 author/shareUser（两者是每个用例的变量），避免夹具类型缺字段。
  */
 
 const base = {
@@ -30,11 +31,13 @@ describe("toArticle", () => {
   });
 
   it("chapter = super/chapter 拼接", () => {
-    expect(toArticle({ ...base, author: "张三" }).chapter).toBe("广场Tab/自助");
+    expect(toArticle({ ...base, author: "张三", shareUser: "" }).chapter).toBe("广场Tab/自助");
   });
 
   it("super 为空 → 只显示 chapter", () => {
-    expect(toArticle({ ...base, author: "张三", superChapterName: "" }).chapter).toBe("自助");
+    expect(
+      toArticle({ ...base, author: "张三", shareUser: "", superChapterName: "" }).chapter,
+    ).toBe("自助");
   });
 
   it("chapter 为空 → 不显示 chapter", () => {
@@ -42,6 +45,7 @@ describe("toArticle", () => {
       toArticle({
         ...base,
         author: "张三",
+        shareUser: "",
         superChapterName: "",
         chapterName: "",
       }).chapter,
@@ -49,7 +53,7 @@ describe("toArticle", () => {
   });
 
   it("time 取 niceDate，link 原样透传", () => {
-    const article = toArticle({ ...base, author: "张三" });
+    const article = toArticle({ ...base, author: "张三", shareUser: "" });
     expect(article.time).toBe("2026-11-25");
     expect(article.link).toBe("https://example.com");
   });
