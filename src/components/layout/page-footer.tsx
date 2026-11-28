@@ -20,7 +20,7 @@ export function PageFooter() {
       >
         {t("common.officialSite")} ↗
       </a>
-      <p className="mt-1.5">© 2026 PlayHM</p>
+      <p className="mt-1.5">© 2026 PlayHM · {t("common.studyOnly")}</p>
     </footer>
   );
 }

@@ -20,6 +20,7 @@ export default {
     confirm: "确定",
     refresh: "刷新",
     officialSite: "玩 Android 官网",
+    studyOnly: "仅供学习交流",
   },
 
   list: {

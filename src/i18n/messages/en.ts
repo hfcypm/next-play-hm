@@ -20,6 +20,7 @@ export default {
     confirm: "OK",
     refresh: "Refresh",
     officialSite: "WanAndroid Website",
+    studyOnly: "For learning purposes only",
   },
 
   list: {
