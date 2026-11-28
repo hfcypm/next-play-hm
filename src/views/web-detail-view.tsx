@@ -305,6 +305,12 @@ function ReaderArticle({
   nodes: ReaderNode[];
   fontRatio: number;
 }) {
+  // 滚动源是页面窗口：隐藏原生滚动条，交给 ScrollBarIndicator 自绘接管
+  useEffect(() => {
+    document.documentElement.classList.add("hide-native-scrollbar");
+    return () => document.documentElement.classList.remove("hide-native-scrollbar");
+  }, []);
+
   return (
     <div className="relative flex flex-1 justify-center">
       <div className="min-h-[calc(100dvh-58px)] w-full max-w-5xl bg-white px-5 py-6 text-pal-text-primary md:border-x md:border-pal-card-border dark:bg-pal-bg-mid">

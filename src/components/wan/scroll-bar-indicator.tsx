@@ -4,20 +4,20 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 
 /*
  * 自绘滚动条 + 阅读进度浮标：复刻鸿蒙 ScrollBarIndicatorView 的完整规格 ——
- * - thumb：宽 4、距右缘 3、黑色半透明胶囊 rgba(0,0,0,0.35)，
- *   长度 = 视口/内容比（最小 36），位置随滚动进度
- * - 浮标：thumb 左侧 rgba(17,24,39,0.45) 胶囊，高 22，白字 11 显示 N%
- *   （向下取整、最小 1%），垂直中心锚定 thumb 中心且夹在屏内
+ * - thumb：宽 5、距右缘 4、低饱和半透明（深色主题反色），长度 = 视口/内容比
+ *   （最小 36、上限轨道 20%），位置随滚动进度
+ * - 浮标：thumb 左侧主题化毛玻璃胶囊（浅色=白玻璃灰字，深色=深玻璃浅字），
+ *   高 22，显示 N%（向下取整、最小 1%），垂直中心锚定 thumb 中心且夹在屏内
  * - 显隐：滚动时出现、停滚 700ms 消失，200ms 透明度过渡；进度 <1% 不显示
  * 滚动源：默认 window，可传容器 ref（对应鸿蒙由 onScroll 逐帧驱动）。
- * 深色主题下 thumb 换白色半透明（内容底为深色时黑色 thumb 不可见，可用性适配）。
+ * 原生滚动条由详情页挂载 hide-native-scrollbar class 隐藏，避免双重滚动条。
  */
 
 const HIDE_DELAY_MS = 700;
 const MIN_THUMB = 36;
 /** thumb 上限：轨道高度的 20%——按视口/内容比算出的 thumb 普遍偏高，压矮到紧凑水位 */
 const MAX_THUMB_RATIO = 0.2;
-const EDGE = 3;
+const EDGE = 4;
 const BUBBLE_H = 22;
 
 export function ScrollBarIndicator({
@@ -89,15 +89,19 @@ export function ScrollBarIndicator({
         visible ? "opacity-100" : "opacity-0"
       }`}
     >
-      {/* thumb：宽 4、距右缘 3 */}
+      {/* thumb：宽 5、距右缘 4、低饱和半透明，随主题反色 */}
       <div
-        className="absolute w-[4px] rounded-full bg-black/35 dark:bg-white/35"
+        className="absolute w-[5px] rounded-full bg-[rgba(0,0,0,0.18)] dark:bg-[rgba(255,255,255,0.22)]"
         style={{ right: EDGE, top: 0, height: thumbLen, transform: `translateY(${thumbY}px)` }}
       />
-      {/* 阅读进度浮标：thumb 左侧胶囊 */}
+      {/* 阅读进度浮标：主题化浅色毛玻璃胶囊（浅色=白玻璃灰字，深色=深玻璃浅字），thumb 左侧 */}
       <div
-        className="absolute flex h-[22px] items-center rounded-full bg-[rgba(17,24,39,0.45)] px-2 text-[11px] leading-none text-white"
-        style={{ right: EDGE + 4 + 4, top: 0, transform: `translateY(${bubbleCenter - BUBBLE_H / 2}px)` }}
+        className="absolute flex h-[22px] items-center rounded-full border border-pal-card-border bg-pal-pill px-2.5 text-[11px] font-medium leading-none text-pal-text-secondary shadow-md backdrop-blur-sm"
+        style={{
+          right: EDGE + 5 + 6,
+          top: 0,
+          transform: `translateY(${bubbleCenter - BUBBLE_H / 2}px)`,
+        }}
       >
         {percent}%
       </div>

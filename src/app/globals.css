@@ -213,6 +213,17 @@ body {
   background-attachment: fixed;
 }
 
+/*
+ * 阅读模式隐藏原生滚动条：滚动源由 ScrollBarIndicator 自绘接管，
+ * 否则会出现「系统一条 + 自绘一条」的重复。class 由文章详情页按需挂载/卸载。
+ */
+html.hide-native-scrollbar {
+  scrollbar-width: none;
+}
+html.hide-native-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
