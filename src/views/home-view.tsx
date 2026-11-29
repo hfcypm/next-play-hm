@@ -11,27 +11,22 @@ import { CenterLoading } from "@/components/wan/page-title";
 import { PullRefresh } from "@/components/wan/pull-refresh";
 import { ErrorState } from "@/components/wan/states";
 import { useScrollEnd } from "@/hooks/use-scroll-end";
-import { useBanners, useHomeArticles, type PageData } from "@/hooks/wan-queries";
-import type { Article, Banner } from "@/lib/wan/models";
+import { useBanners, useHomeArticles } from "@/hooks/wan-queries";
+import type { Article } from "@/lib/wan/models";
 
 /*
  * 博文页视图（对应鸿蒙 HomePage）：Banner + 文章混合流。
+ * - 数据经 /api/wan 客户端取数（服务端 120s 数据缓存，切页免跨境回源）
  * - 下拉刷新（移动端手势）+ 桌面刷新按钮 → refresh()
  * - 触底加载（useScrollEnd 哨兵 + hasNextPage/isFetchingNextPage 双守卫）
  * - banner 可见性驱动轮播（对应 onScrollIndex 判断）
  * - 文章点击 → WebDetail；banner 保持原版行为不绑点击
  */
 
-export function HomeView({
-  initialBanners,
-  initialArticles,
-}: {
-  initialBanners?: Banner[];
-  initialArticles?: PageData<Article>;
-}) {
+export function HomeView() {
   const router = useRouter();
-  const bannersQuery = useBanners(initialBanners);
-  const articlesQuery = useHomeArticles(initialArticles);
+  const bannersQuery = useBanners();
+  const articlesQuery = useHomeArticles();
 
   const bannerRef = useRef<HTMLDivElement | null>(null);
   const [bannerInView, setBannerInView] = useState(true);
@@ -42,22 +37,20 @@ export function HomeView({
     if (!element) {
       return;
     }
-    const observer = new IntersectionObserver(
-      ([entry]) => setBannerInView(entry.isIntersecting),
-      { threshold: 0.05 }
-    );
+    const observer = new IntersectionObserver(([entry]) => setBannerInView(entry.isIntersecting), {
+      threshold: 0.05,
+    });
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
 
   const articles = articlesQuery.data?.pages.flatMap((page) => page.items) ?? [];
-  const firstLoading =
-    articlesQuery.isPending && initialArticles === undefined && articles.length === 0;
+  const firstLoading = articlesQuery.isPending && articles.length === 0;
   const firstError = articlesQuery.isError && articles.length === 0;
 
   const loadMoreRef = useScrollEnd(
     () => void articlesQuery.fetchNextPage(),
-    articlesQuery.hasNextPage && !articlesQuery.isFetchingNextPage
+    articlesQuery.hasNextPage && !articlesQuery.isFetchingNextPage,
   );
 
   const refresh = async () => {
@@ -73,9 +66,7 @@ export function HomeView({
     return <CenterLoading />;
   }
   if (firstError) {
-    return (
-      <ErrorState error={articlesQuery.error} onRetry={() => articlesQuery.refetch()} />
-    );
+    return <ErrorState error={articlesQuery.error} onRetry={() => articlesQuery.refetch()} />;
   }
 
   return (
@@ -83,12 +74,7 @@ export function HomeView({
       {/* 桌面/平板页头：标题 + 刷新（移动端保持原版无标题 1:1） */}
       <div className="hidden items-center justify-between px-4 pt-4 md:flex">
         <h1 className="text-[26px] font-bold text-pal-text-primary">博文</h1>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="refresh"
-          onClick={() => void refresh()}
-        >
+        <Button variant="ghost" size="icon" aria-label="refresh" onClick={() => void refresh()}>
           <IcRefresh
             className={`h-5 w-5 text-pal-text-secondary${articlesQuery.isRefetching ? " animate-spin" : ""}`}
           />
@@ -104,11 +90,7 @@ export function HomeView({
         {/* 文章流：移动端单列 1:1，桌面端两栏 */}
         <div className="mt-2 space-y-2 px-3 pb-2 md:px-4 xl:grid xl:grid-cols-2 xl:gap-2 xl:space-y-0">
           {articles.map((article) => (
-            <ArticleCard
-              key={article.id}
-              article={article}
-              onClick={openWebDetail}
-            />
+            <ArticleCard key={article.id} article={article} onClick={openWebDetail} />
           ))}
         </div>
 

@@ -13,15 +13,16 @@ import type { TreeChapter } from "@/lib/wan/models";
 
 /*
  * 体系页视图（对应鸿蒙 System）：两列宫格大玻璃卡（桌面三列）。
+ * 数据经 /api/wan 客户端取数（服务端 120s 数据缓存，切页免跨境回源）。
  * 卡片：「目录名 16px Bold 2行 + 二级数量大字 24px accent」+ 二级目录名
  * 「 · 」串联最多 3 行；空目录该行消失（对应原版）。
  * 点击 → /tree/[chapterId]（体系二级详情）。
  */
 
-export function SystemView({ initialChapters }: { initialChapters?: TreeChapter[] }) {
+export function SystemView() {
   const t = useTranslations();
   const router = useRouter();
-  const treesQuery = useTrees(initialChapters);
+  const treesQuery = useTrees();
   const chapters = treesQuery.data ?? [];
 
   if (treesQuery.isPending) {
@@ -83,13 +84,7 @@ export function SystemView({ initialChapters }: { initialChapters?: TreeChapter[
 }
 
 /** 体系卡：复刻鸿蒙 TreeChapterCard（padding 16、minHeight 108、圆角 20 大玻璃卡） */
-function SystemCard({
-  chapter,
-  onClick,
-}: {
-  chapter: TreeChapter;
-  onClick: () => void;
-}) {
+function SystemCard({ chapter, onClick }: { chapter: TreeChapter; onClick: () => void }) {
   const sectionNames = chapter.sections.map((section) => section.name);
   return (
     <GlassCard
@@ -113,9 +108,7 @@ function SystemCard({
         </span>
       </div>
       {sectionNames.length > 0 ? (
-        <p className="line-clamp-3 text-xs text-pal-text-secondary">
-          {sectionNames.join(" · ")}
-        </p>
+        <p className="line-clamp-3 text-xs text-pal-text-secondary">{sectionNames.join(" · ")}</p>
       ) : null}
     </GlassCard>
   );

@@ -19,8 +19,10 @@ const BASE_DELAY_MS = env.WAN_RETRY_BASE_DELAY_MS;
 
 /**
  * 公共 GET 进 Next 数据缓存的时长（秒）。
- * 列表内容对所有用户一致，短缓存即可让重复导航免于跨网络回源 wanandroid；
- * 带 cookie 的用户态请求不受此值影响（恒 no-store）。
+ * 注意：页面段 force-dynamic 会把路由内每个 fetch 强制覆盖为
+ * { cache: 'no-store', next: { revalidate: 0 } }（Next 16 文档），因此该参数
+ * 在 RSC 页面内不生效；真正生效点是 /api/wan 代理 Route Handler 对公共 GET
+ * 的同款处理（Handler 不受页面段配置覆盖）。
  */
 const PUBLIC_GET_REVALIDATE_SECONDS = 120;
 

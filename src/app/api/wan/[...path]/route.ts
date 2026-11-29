@@ -16,7 +16,9 @@ import { WanError } from "@/lib/wan/error";
  */
 
 export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
+// 注意：不要加 dynamic = "force-dynamic"——该段配置会把 route.js 内部的每个
+// fetch 强制覆盖为 no-store（Next 16 文档），公共 GET 的数据缓存会被废掉。
+// Handler 读取了 request（cookies/URL），Next 15+ 默认即为动态响应，无需标注。
 
 /** 业务域前缀白名单（对应鸿蒙侧实际调用的全部接口域） */
 const ALLOWED_UPSTREAM_PREFIXES = [
@@ -72,19 +74,29 @@ async function handle(request: NextRequest): Promise<NextResponse> {
   }
 
   const headers: Record<string, string> = {};
-  if (authCookie) {
-    headers["cookie"] = authCookie;
-  }
+  // cookie 注入点收敛到下方缓存分层逻辑：公共内容域不转发（缓存与登录态解耦），user 域转发
   if (contentType && upstreamBody !== undefined) {
     headers["content-type"] = contentType;
   }
 
   try {
+    // 缓存分层：Route Handler 不受页面段 force-dynamic 覆盖，缓存在此层真正生效。
+    // - 公共内容域（article/banner/tree/project/wxarticle）的 GET 与登录态解耦：
+    //   不转发 cookie、走 120s 数据缓存——否则登录用户的浏览器每次自动携带
+    //   wan_auth，所有列表请求都会被判为用户态而恒回源（切页必跨境回源）
+    // - user 域（登录/积分/登出）与写请求：恒 no-store 且转发 cookie（会话不可缓存）
+    const isGet = request.method === "GET";
+    const isUserState = firstSegment === "user";
+    const cacheOptions =
+      isGet && !isUserState ? { next: { revalidate: 120 } } : ({ cache: "no-store" } as const);
+    if (authCookie && isUserState) {
+      headers["cookie"] = authCookie;
+    }
     const response = await fetch(new URL(upstreamPath, env.WAN_BASE_URL), {
       method: request.method,
       headers,
       body: upstreamBody,
-      cache: "no-store",
+      ...cacheOptions,
       signal: AbortSignal.timeout(env.WAN_READ_TIMEOUT_MS),
     });
 

@@ -1,24 +1,9 @@
-import { getProjectTabs, getProjects } from "@/lib/wan/repositories/project";
 import { ProjectView } from "@/views/project-view";
 
+// 数据经 /api/wan 代理客户端取数（服务端 120s 数据缓存），页面壳保持轻量
 export const dynamic = "force-dynamic";
 
-/**
- * 项目页（对应鸿蒙 Project）：
- * RSC 首屏拉取分类标签 + 第一个分类的项目第一页
- * （对应 loadTabs 自动选中第一个分类；tabs 失败交客户端重拉）。
- */
-export default async function ProjectPage() {
-  const tabs = await getProjectTabs().catch(() => null);
-  const firstTab = tabs?.[0] ?? null;
-  const firstPage = firstTab
-    ? await getProjects(firstTab.id, 1).catch(() => null)
-    : null;
-
-  return (
-    <ProjectView
-      initialTabs={tabs ?? undefined}
-      initialItems={firstPage ?? undefined}
-    />
-  );
+/** 项目页（对应鸿蒙 Project）：分类胶囊 + 项目列表，客户端取数。 */
+export default function ProjectPage() {
+  return <ProjectView />;
 }

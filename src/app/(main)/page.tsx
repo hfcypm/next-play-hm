@@ -1,27 +1,10 @@
-import { getArticles } from "@/lib/wan/repositories/article";
-import { getBanners } from "@/lib/wan/repositories/banner";
 import { HomeView } from "@/views/home-view";
 
-// 实时内容流：每次请求动态渲染，不在构建期固化数据
+// 数据经 /api/wan 代理客户端取数（服务端 120s 数据缓存），页面壳保持轻量：
+// 切页秒开，跨境回源由代理缓存层兜住——不再在 RSC 里实时拉 wanandroid
 export const dynamic = "force-dynamic";
 
-/**
- * 博文页（对应鸿蒙 HomePage）：
- * RSC 首屏并发拉取 banner + 文章第一页注入客户端（banner 失败降级空数组、
- * 文章失败交给客户端加载态 —— 与 HomeViewModel 语义一致）。
- */
-export default async function HomePage() {
-  const [banners, firstPage] = await Promise.all([
-    getBanners().catch(() => []),
-    getArticles(0).catch(() => null),
-  ]);
-
-  return (
-    <HomeView
-      initialBanners={banners}
-      initialArticles={
-        firstPage ? { items: firstPage.articles, over: firstPage.over } : undefined
-      }
-    />
-  );
+/** 博文页（对应鸿蒙 HomePage）：Banner + 文章流，客户端取数。 */
+export default function HomePage() {
+  return <HomeView />;
 }

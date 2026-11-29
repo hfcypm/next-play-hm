@@ -12,30 +12,21 @@ import { PillTabs } from "@/components/wan/pill-tabs";
 import { PullRefresh } from "@/components/wan/pull-refresh";
 import { ErrorState, EmptyState } from "@/components/wan/states";
 import { useScrollEnd } from "@/hooks/use-scroll-end";
-import {
-  useProjectArticles,
-  useProjectTabs,
-  type PageData,
-} from "@/hooks/wan-queries";
-import type { ProjectItem, ProjectTab } from "@/lib/wan/models";
+import { useProjectArticles, useProjectTabs } from "@/hooks/wan-queries";
+import type { ProjectItem } from "@/lib/wan/models";
 
 /*
  * 项目页视图（对应鸿蒙 Project）：分类胶囊条 + 项目分页列表。
+ * - 数据经 /api/wan 客户端取数（服务端 120s 数据缓存，切页免跨境回源）
  * - loadTabs 自动选中第一个分类（对应 aboutToAppear → loadTabs）
  * - 切分类清列表进 loading（新 queryKey 无缓存 → isPending，竞态天然隔离）
  * - 错误重试区分两级：tabs 为空重拉 tabs；tabs 在手只刷列表（对应原版双态重试）
  * - 项目卡：左封面 96x72 圆角 10 + 右侧标题/摘要/author+time（横向玻璃卡）
  */
 
-export function ProjectView({
-  initialTabs,
-  initialItems,
-}: {
-  initialTabs?: ProjectTab[];
-  initialItems?: PageData<ProjectItem>;
-}) {
+export function ProjectView() {
   const router = useRouter();
-  const tabsQuery = useProjectTabs(initialTabs);
+  const tabsQuery = useProjectTabs();
   const tabs = tabsQuery.data ?? [];
 
   // 选中分类派生态：未选/选中项失效时自动落回第一个（对应 loadTabs 自动选中）
@@ -45,12 +36,12 @@ export function ProjectView({
       ? rawSelectedCid
       : (tabs[0]?.id ?? null);
 
-  const itemsQuery = useProjectArticles(selectedCid, initialItems);
+  const itemsQuery = useProjectArticles(selectedCid);
   const items = itemsQuery.data?.pages.flatMap((page) => page.items) ?? [];
 
   const loadMoreRef = useScrollEnd(
     () => void itemsQuery.fetchNextPage(),
-    itemsQuery.hasNextPage && !itemsQuery.isFetchingNextPage
+    itemsQuery.hasNextPage && !itemsQuery.isFetchingNextPage,
   );
 
   const refresh = async () => {
@@ -74,9 +65,7 @@ export function ProjectView({
     content = <CenterLoading />;
   } else if (itemsQuery.isError && items.length === 0) {
     // tabs 在手但列表失败：仅列表错误态 → 重刷列表（对应原版第二种重试）
-    content = (
-      <ErrorState error={itemsQuery.error} onRetry={() => itemsQuery.refetch()} />
-    );
+    content = <ErrorState error={itemsQuery.error} onRetry={() => itemsQuery.refetch()} />;
   } else if (items.length === 0) {
     content = <EmptyState />;
   } else {
@@ -161,9 +150,7 @@ function ProjectCard({
         <p className="line-clamp-2 text-sm leading-snug font-medium text-pal-text-primary">
           {item.title}
         </p>
-        <p className="mt-1 line-clamp-2 text-xs text-pal-text-secondary">
-          {item.desc}
-        </p>
+        <p className="mt-1 line-clamp-2 text-xs text-pal-text-secondary">{item.desc}</p>
         <div className="mt-1 flex items-center gap-3 text-[11px] text-pal-text-tertiary">
           <span className="min-w-0 flex-1 truncate">{item.author}</span>
           <span className="shrink-0">{item.time}</span>

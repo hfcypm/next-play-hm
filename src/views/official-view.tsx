@@ -10,24 +10,19 @@ import { PillTabs } from "@/components/wan/pill-tabs";
 import { PullRefresh } from "@/components/wan/pull-refresh";
 import { EmptyState, ErrorState } from "@/components/wan/states";
 import { useScrollEnd } from "@/hooks/use-scroll-end";
-import { useWxArticles, useWxChapters, type PageData } from "@/hooks/wan-queries";
-import type { Article, WxChapter } from "@/lib/wan/models";
+import { useWxArticles, useWxChapters } from "@/hooks/wan-queries";
+import type { Article } from "@/lib/wan/models";
 
 /*
  * 公众号页视图（原版为占位，按已确认决策补全）：
  * 结构复用项目页模式 —— 公众号分类胶囊条 + 文章分页列表，样式沿用首页文章卡。
+ * 数据经 /api/wan 客户端取数（服务端 120s 数据缓存，切页免跨境回源）。
  */
 
-export function OfficialView({
-  initialChapters,
-  initialArticles,
-}: {
-  initialChapters?: WxChapter[];
-  initialArticles?: PageData<Article>;
-}) {
+export function OfficialView() {
   const t = useTranslations();
   const router = useRouter();
-  const chaptersQuery = useWxChapters(initialChapters);
+  const chaptersQuery = useWxChapters();
   const chapters = chaptersQuery.data ?? [];
 
   // 选中公众号派生态：未选/失效自动落回第一个
@@ -37,12 +32,12 @@ export function OfficialView({
       ? rawSelectedId
       : (chapters[0]?.id ?? null);
 
-  const articlesQuery = useWxArticles(selectedId, initialArticles);
+  const articlesQuery = useWxArticles(selectedId);
   const articles = articlesQuery.data?.pages.flatMap((page) => page.items) ?? [];
 
   const loadMoreRef = useScrollEnd(
     () => void articlesQuery.fetchNextPage(),
-    articlesQuery.hasNextPage && !articlesQuery.isFetchingNextPage
+    articlesQuery.hasNextPage && !articlesQuery.isFetchingNextPage,
   );
 
   const openWebDetail = (article: Article) => {
@@ -54,15 +49,11 @@ export function OfficialView({
   if (selectedId === null && chaptersQuery.isPending) {
     content = <CenterLoading />;
   } else if (chaptersQuery.isError && chapters.length === 0) {
-    content = (
-      <ErrorState error={chaptersQuery.error} onRetry={() => chaptersQuery.refetch()} />
-    );
+    content = <ErrorState error={chaptersQuery.error} onRetry={() => chaptersQuery.refetch()} />;
   } else if (selectedId !== null && articlesQuery.isPending) {
     content = <CenterLoading />;
   } else if (articlesQuery.isError && articles.length === 0) {
-    content = (
-      <ErrorState error={articlesQuery.error} onRetry={() => articlesQuery.refetch()} />
-    );
+    content = <ErrorState error={articlesQuery.error} onRetry={() => articlesQuery.refetch()} />;
   } else if (articles.length === 0) {
     content = <EmptyState />;
   } else {
