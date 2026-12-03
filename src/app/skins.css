@@ -7,8 +7,9 @@
  *   .dark [data-skin="<id>"]（暗色模式下的预览块），特异性都高于各自的浅色块
  * - 每组只覆盖 --pal-* 与少数 shadcn 字面量；其余语义变量引用 --pal-*，自动跟随
  * - 文字对比度由 src/lib/config/skins.test.ts 按「不劣于原版」的下限把关
- * - 装饰层分背景（z-index:-1，大型场景）与前景（z-index:30，粒子），全部 pointer-events:none；
- *   动画只用 transform / opacity，prefers-reduced-motion 下停用
+ * - 装饰层分背景（大型场景）与粒子两层，都用 z-index:-1 画在页面内容之下（粒子层在 DOM 里
+ *   排背景层之后），全部 pointer-events:none；动画只用 transform / opacity，
+ *   prefers-reduced-motion 下停用
  */
 
 /* ───────────────────────── 春节 · 朱红鎏金 ───────────────────────── */
@@ -621,9 +622,13 @@
 .skin-decor--bg {
   z-index: -1;
 }
-/* 前景层：粒子（雪 / 星 / 蝙蝠 / 落叶），画在内容之上、导航（z-40/50）之下 */
+/*
+ * 粒子层：雪 / 星 / 蝙蝠 / 孔明灯 / 落叶。DOM 顺序在背景层之后，所以叠在背景层之上；
+ * 但同样用负 z-index 画在页面内容之下 —— 粒子从玻璃卡片后面飘过，
+ * 绝不盖住卡片里的文字与按钮（曾因 z-index:30 让蝙蝠、灯笼压住「我的」页登录卡的信息与按钮）。
+ */
 .skin-decor--fg {
-  z-index: 30;
+  z-index: -1;
 }
 .skin-decor svg {
   display: block;

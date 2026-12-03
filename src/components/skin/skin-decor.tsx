@@ -20,7 +20,9 @@ import { useSkin } from "./skin-provider";
  * 皮肤装饰层：按当前皮肤渲染「背景场景 + 前景粒子」两层纯展示 DOM。
  *
  * - 背景层（z-index:-1）：灯笼 / 彩灯 / 月亮 / 蛛网 / 南瓜 / 粽叶 —— 画在内容之下
- * - 前景层（z-index:30）：雪 / 星芒 / 蝙蝠 / 孔明灯 / 落叶 —— 画在内容之上、导航之下
+ * - 粒子层（z-index:-1，DOM 在背景层之后）：雪 / 星芒 / 蝙蝠 / 孔明灯 / 落叶 ——
+ *   叠在背景层之上，但仍在页面内容之下：粒子从玻璃卡片后面飘过，不遮挡文字与按钮
+ *   （层级契约见 lib/config/skins.test.ts 的「装饰层不得盖住内容」）
  * - 全部 aria-hidden + pointer-events:none，不拦截点击、不进无障碍树
  * - 粒子位置是写死的常量（不用 Math.random），SSR 与水合结果一致
  * - 动画只改 transform / opacity；prefers-reduced-motion 下由 skins.css 整体停用

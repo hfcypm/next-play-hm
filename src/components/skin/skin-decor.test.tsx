@@ -58,4 +58,16 @@ describe("SkinDecorLayer", () => {
       expect(second, skin).toBe(first);
     }
   });
+
+  // 两层都是负 z-index（见 lib/config/skins.test.ts），同层级下按 DOM 顺序绘制：
+  // 粒子层必须在背景层之后，才能叠在灯笼 / 月亮之上而不是被它们盖住
+  it("粒子层在背景层之后（DOM 顺序决定叠放次序）", () => {
+    for (const skin of THEMED_SKINS) {
+      const { getByTestId } = render(<SkinDecorLayer skin={skin} />);
+      expect(getByTestId("skin-decor-bg").nextElementSibling, skin).toBe(
+        getByTestId("skin-decor-fg"),
+      );
+      cleanup();
+    }
+  });
 });
