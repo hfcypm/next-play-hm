@@ -21,6 +21,7 @@ import type { ProjectItem } from "@/lib/wan/models";
  * - loadTabs 自动选中第一个分类（对应 aboutToAppear → loadTabs）
  * - 切分类清列表进 loading（新 queryKey 无缓存 → isPending，竞态天然隔离）
  * - 错误重试区分两级：tabs 为空重拉 tabs；tabs 在手只刷列表（对应原版双态重试）
+ * - 桌面刷新按钮与下拉刷新一致：分类 + 列表一起重拉
  * - 项目卡：左封面 96x72 圆角 10 + 右侧标题/摘要/author+time（横向玻璃卡）
  */
 
@@ -44,8 +45,9 @@ export function ProjectView() {
     itemsQuery.hasNextPage && !itemsQuery.isFetchingNextPage,
   );
 
+  // 刷新 = 分类 + 当前列表一起重拉（桌面刷新按钮与下拉刷新同一语义）
   const refresh = async () => {
-    await tabsQuery.refetch();
+    await Promise.all([tabsQuery.refetch(), itemsQuery.refetch()]);
   };
 
   const openWebDetail = (item: ProjectItem) => {
@@ -59,7 +61,7 @@ export function ProjectView() {
     content = <CenterLoading />;
   } else if (tabsQuery.isError && tabs.length === 0) {
     // tabs 加载失败：整页错误态 → 重拉 tabs（对应原版 tabs 为空的重试）
-    content = <ErrorState error={tabsQuery.error} onRetry={() => void refresh()} />;
+    content = <ErrorState error={tabsQuery.error} onRetry={() => void tabsQuery.refetch()} />;
   } else if (selectedCid !== null && itemsQuery.isPending) {
     // 切分类先清列表进 loading（对应 selectTab 清列表）
     content = <CenterLoading />;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { createElement, useEffect, useRef, useState, type ReactNode } from "react";
+import { createElement, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Check } from "lucide-react";
 import { IcBack, IcMore, IcRefresh } from "@/components/icons/hm-icons";
@@ -14,20 +14,24 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { extractReaderNodes, type ReaderNode } from "@/lib/reader/sanitize";
+import { ALLOWED_TAGS, type ReaderNode } from "@/lib/reader/sanitize";
 
 /*
  * 文章详情视图（对应鸿蒙 WebDetail + PowerWebView + ScrollBarIndicatorView）：
- * - 阅读模式（默认尝试）：服务端抓取文章 → 白名单净化成自身页面 DOM，
- *   滚动源真实可观测 → ScrollBarIndicator（自绘滚动条 + N% 浮标）与
- *   字号三档（小90/中100/大120，对应 textZoomRatio）均可用
- * - 回退模式：抓取失败/正文过短（CSR 空壳）→ 原 iframe 方案（内部滚动
- *   跨域不可观测，字号菜单自动隐藏）
+ * - 阅读模式（默认尝试）：/api/reader 服务端抓取文章 → 白名单净化成节点树 →
+ *   渲染为自身页面 DOM，滚动源真实可观测 → ScrollBarIndicator（自绘滚动条 + N% 浮标）
+ *   与字号三档（小90/中100/大120，对应 textZoomRatio）均可用
+ * - 回退模式：抓取失败 / 主机不在白名单 / 正文过短（CSR 空壳）→ 原 iframe 方案
+ *   （内部滚动跨域不可观测，字号菜单自动隐藏）
+ * - 顶栏标题下方常驻真实主机名：iframe 里装的是第三方页面，域名必须可见，防钓鱼
  * - 顶栏 56 高：返回圆钮 + 居中标题 + 三圆点磨砂菜单；顶部红色加载进度条
  * - 刷新经 key 重挂载实现，避免 effect 内同步 setState
  */
 
 type DetailMode = "loading" | "reader" | "fallback";
+
+/** 阅读模式请求超时：大于服务端抓取预算（DNS + 15s 抓取 + 解析） */
+const READER_TIMEOUT_MS = 30_000;
 
 interface ReaderResult {
   key: number;
@@ -41,36 +45,37 @@ export function WebDetailView({ url, title }: { url: string; title: string }) {
   const [reader, setReader] = useState<ReaderResult | null>(null);
   const [failedKey, setFailedKey] = useState<number | null>(null);
   const reload = () => setReloadKey((key) => key + 1);
+  const hostname = useMemo(() => {
+    try {
+      return new URL(url).hostname;
+    } catch {
+      return "";
+    }
+  }, [url]);
 
   // 模式派生：key 不匹配 = 加载中（无 effect 同步 setState）
   const mode: DetailMode =
-    reader?.key === reloadKey
-      ? "reader"
-      : failedKey === reloadKey
-        ? "fallback"
-        : "loading";
+    reader?.key === reloadKey ? "reader" : failedKey === reloadKey ? "fallback" : "loading";
 
-  // 阅读模式抓取：失败或正文过短自动回退 iframe
+  // 阅读模式：向 /api/reader 要已净化的节点树；失败或正文过短自动回退 iframe
   useEffect(() => {
     let cancelled = false;
     const run = async () => {
       try {
         const res = await fetch(`/api/reader?url=${encodeURIComponent(url)}`, {
           cache: "no-store",
+          signal: AbortSignal.timeout(READER_TIMEOUT_MS),
         });
-        const data = (await res.json()) as { ok: boolean; html?: string };
+        const data = (await res.json()) as { ok: boolean; nodes?: ReaderNode[] };
         if (cancelled) {
           return;
         }
-        if (data.ok && typeof data.html === "string") {
-          const nodes = extractReaderNodes(data.html, url);
-          if (nodes !== null) {
-            setReader({ key: reloadKey, nodes });
-            return;
-          }
+        if (data.ok && Array.isArray(data.nodes)) {
+          setReader({ key: reloadKey, nodes: data.nodes });
+          return;
         }
       } catch {
-        // 网络失败走回退
+        // 网络失败 / 超时走回退
       }
       if (!cancelled) {
         setFailedKey(reloadKey);
@@ -87,6 +92,7 @@ export function WebDetailView({ url, title }: { url: string; title: string }) {
       <DetailHeader
         url={url}
         title={title}
+        hostname={hostname}
         mode={mode}
         fontRatio={fontRatio}
         onReload={reload}
@@ -114,6 +120,7 @@ const FONT_OPTIONS = [90, 100, 120] as const;
 function DetailHeader({
   url,
   title,
+  hostname,
   mode,
   fontRatio,
   onReload,
@@ -122,6 +129,7 @@ function DetailHeader({
 }: {
   url: string;
   title: string;
+  hostname: string;
   mode: DetailMode;
   fontRatio: number;
   onReload: () => void;
@@ -143,9 +151,12 @@ function DetailHeader({
         >
           <IcBack className="h-[18px] w-[18px]" />
         </button>
-        <p className="min-w-0 flex-1 truncate text-center text-base font-medium text-pal-text-primary">
-          {title}
-        </p>
+        <div className="min-w-0 flex-1 text-center">
+          <p className="truncate text-base font-medium text-pal-text-primary">{title}</p>
+          {hostname !== "" ? (
+            <p className="truncate text-[11px] leading-tight text-pal-text-tertiary">{hostname}</p>
+          ) : null}
+        </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -173,9 +184,7 @@ function DetailHeader({
                     className="justify-between gap-2"
                   >
                     {fontLabel(ratio)}
-                    {fontRatio === ratio ? (
-                      <Check className="h-4 w-4 text-pal-accent" />
-                    ) : null}
+                    {fontRatio === ratio ? <Check className="h-4 w-4 text-pal-accent" /> : null}
                   </DropdownMenuItem>
                 ))}
               </>
@@ -252,11 +261,29 @@ const READER_CLASS: Record<string, string> = {
   section: "my-2",
 };
 
+/** 只接受 http/https：服务端已绝对化，这里是纵深防御（响应被篡改也不能注入 javascript:） */
+function safeUrl(value: string | undefined): string | undefined {
+  if (value === undefined || value === "") {
+    return undefined;
+  }
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:" ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function renderReaderNodes(nodes: ReaderNode[], keyPrefix: string): ReactNode {
   return nodes.map((node, index) => {
     const key = `${keyPrefix}-${index}`;
     if (node.tag === "#text") {
       return node.text;
+    }
+    // 纵深防御：客户端不盲信服务端返回的标签 —— 白名单外的标签一律不创建元素
+    // （否则被篡改的响应可以借 createElement("script") 执行任意代码）
+    if (!ALLOWED_TAGS.has(node.tag)) {
+      return null;
     }
     if (node.tag === "br") {
       return <br key={key} />;
@@ -265,11 +292,15 @@ function renderReaderNodes(nodes: ReaderNode[], keyPrefix: string): ReactNode {
       return <hr key={key} className="my-4 border-pal-card-border" />;
     }
     if (node.tag === "img") {
+      const src = safeUrl(node.attrs?.src);
+      if (src === undefined) {
+        return null;
+      }
       return (
         // eslint-disable-next-line @next/next/no-img-element -- 外站图片地址不可预知，next/image 无法预配置 loader
         <img
           key={key}
-          src={node.attrs?.src}
+          src={src}
           alt={node.attrs?.alt ?? ""}
           loading="lazy"
           className="my-4 max-w-full rounded-lg"
@@ -280,7 +311,7 @@ function renderReaderNodes(nodes: ReaderNode[], keyPrefix: string): ReactNode {
       return (
         <a
           key={key}
-          href={node.attrs?.href}
+          href={safeUrl(node.attrs?.href)}
           target="_blank"
           rel="noreferrer"
           className="text-pal-accent underline decoration-pal-accent/40 underline-offset-2"
@@ -292,19 +323,13 @@ function renderReaderNodes(nodes: ReaderNode[], keyPrefix: string): ReactNode {
     return createElement(
       node.tag,
       { key, className: READER_CLASS[node.tag] },
-      renderReaderNodes(node.children ?? [], key)
+      renderReaderNodes(node.children ?? [], key),
     );
   });
 }
 
 /** 阅读模式正文：限宽列 + 字号三档缩放（对应 textZoomRatio 90/100/120） */
-function ReaderArticle({
-  nodes,
-  fontRatio,
-}: {
-  nodes: ReaderNode[];
-  fontRatio: number;
-}) {
+function ReaderArticle({ nodes, fontRatio }: { nodes: ReaderNode[]; fontRatio: number }) {
   // 滚动源是页面窗口：隐藏原生滚动条，交给 ScrollBarIndicator 自绘接管
   useEffect(() => {
     document.documentElement.classList.add("hide-native-scrollbar");
@@ -314,10 +339,7 @@ function ReaderArticle({
   return (
     <div className="relative flex flex-1 justify-center">
       <div className="min-h-[calc(100dvh-58px)] w-full max-w-5xl bg-white px-5 py-6 text-pal-text-primary md:border-x md:border-pal-card-border dark:bg-pal-bg-mid">
-        <article
-          className="break-words"
-          style={{ fontSize: `${(16 * fontRatio) / 100}px` }}
-        >
+        <article className="break-words" style={{ fontSize: `${(16 * fontRatio) / 100}px` }}>
           {renderReaderNodes(nodes, "root")}
         </article>
       </div>
@@ -343,7 +365,7 @@ function WebViewBody({ url, title }: { url: string; title: string }) {
     }, BLOCKED_GUARD_MS);
     cleanupRef.current.push(guard);
     return () => {
-      cleanupRef.current.forEach((id) => window.clearInterval(id));
+      cleanupRef.current.forEach((id) => window.clearTimeout(id));
       cleanupRef.current = [];
     };
   }, []);
@@ -362,6 +384,7 @@ function WebViewBody({ url, title }: { url: string; title: string }) {
           onLoad={onIframeLoad}
           className="absolute inset-0 h-full w-full border-0 bg-white"
           sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+          referrerPolicy="no-referrer"
         />
         {blocked && !loaded ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#F1F4F9] dark:bg-pal-bg-mid">

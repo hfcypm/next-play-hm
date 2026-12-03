@@ -1,20 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { headers } from "next/headers";
+import { GeistMono } from "geist/font/mono";
+import { GeistSans } from "geist/font/sans";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
+import { WebVitals } from "@/components/observability/web-vitals";
+import { pickMessages, SHARED_NAMESPACES } from "@/i18n/namespaces";
 import { Providers } from "@/components/providers";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
 
 export const metadata: Metadata = {
   title: {
@@ -31,22 +25,30 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default async function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const [locale, messages] = await Promise.all([getLocale(), getMessages()]);
+/*
+ * 全站动态渲染（未启用 cacheComponents 静态壳模型）的两个原因：
+ * 1. 语言来自 cookie（app_language）+ Accept-Language，根布局必须读请求态
+ * 2. nonce CSP（见 src/proxy.ts）要求页面在请求时渲染才能注入 nonce
+ */
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const [locale, messages, nonce] = await Promise.all([
+    getLocale(),
+    getMessages(),
+    // proxy.ts 写入请求头的 nonce：传给 next-themes 的内联脚本（见 components/providers.tsx）
+    headers().then((h) => h.get("x-nonce") ?? undefined),
+  ]);
 
   return (
     <html
       lang={locale}
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${GeistSans.variable} ${GeistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <NextIntlClientProvider messages={messages}>
-          <Providers>{children}</Providers>
+        {/* 只下发外壳 / 通用 namespace；各路由用 RouteIntlProvider 追加自己的（见 i18n/namespaces.ts） */}
+        <NextIntlClientProvider messages={pickMessages(messages, SHARED_NAMESPACES)}>
+          <Providers nonce={nonce}>{children}</Providers>
+          <WebVitals />
           <Toaster position="top-center" />
         </NextIntlClientProvider>
       </body>

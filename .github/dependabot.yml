@@ -1,0 +1,30 @@
+# 依赖自动更新：npm 每周一检查（生产依赖与开发依赖分组），GitHub Actions 每周检查。
+# 配合 CI 的 lint / typecheck / test / build / audit，PR 不通过就不会被合并。
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "03:00"
+      timezone: Asia/Tokyo
+    open-pull-requests-limit: 10
+    groups:
+      production:
+        dependency-type: production
+      development:
+        dependency-type: development
+    labels:
+      - dependencies
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "03:00"
+      timezone: Asia/Tokyo
+    labels:
+      - dependencies
+      - ci

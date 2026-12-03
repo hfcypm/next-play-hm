@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
  * - ThemeProvider 三态（system/light/dark），对应鸿蒙 ThemeManager 的模式语义
  */
 
-export function Providers({ children }: { children: ReactNode }) {
+export function Providers({ children, nonce }: { children: ReactNode; nonce?: string }) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -24,7 +24,7 @@ export function Providers({ children }: { children: ReactNode }) {
             staleTime: 30_000,
           },
         },
-      })
+      }),
   );
 
   return (
@@ -34,6 +34,9 @@ export function Providers({ children }: { children: ReactNode }) {
         defaultTheme="system"
         enableSystem
         disableTransitionOnChange
+        // next-themes 的防闪烁内联脚本是它自己用 dangerouslySetInnerHTML 渲染的，
+        // Next 不会自动给它挂 nonce —— 不传的话 enforce 模式下会被 'strict-dynamic' 拦掉
+        nonce={nonce}
       >
         {children}
       </ThemeProvider>

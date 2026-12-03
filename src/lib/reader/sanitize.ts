@@ -1,9 +1,12 @@
 /*
  * 阅读模式净化器：把站点 HTML 提炼为白名单节点树（纯数据，渲染时逐节点
  * createElement，绝不 innerHTML——天然免疫 XSS）。
- * - 内容根启发式：<article> → 微信 #js_content → #content → body
+ * - 内容根启发式：<article> → 微信 #js_content → #content → .article-content → body
  * - 正文过短（<200 字符，典型 CSR 空壳）返回 null，调用方回退 iframe
  * - URL 全部绝对化；script/style 等整体剔除，白名单外标签整棵丢弃
+ *
+ * 环境无关：入参是「已解析的文档」而非 HTML 字符串，因此同一份逻辑既能在
+ * 服务端跑（/api/reader 用 linkedom 解析后传入），也能在测试里用 happy-dom 跑。
  */
 
 export interface ReaderNode {
@@ -13,19 +16,74 @@ export interface ReaderNode {
   children?: ReaderNode[];
 }
 
-const ALLOWED_TAGS = new Set([
-  "p", "br", "hr",
-  "h1", "h2", "h3", "h4", "h5", "h6",
-  "ul", "ol", "li",
-  "strong", "b", "em", "i", "u", "s", "del", "sup", "sub",
-  "code", "pre", "blockquote",
-  "a", "img",
-  "table", "thead", "tbody", "tr", "th", "td",
-  "figure", "figcaption",
-  "span", "div", "section", "article",
+/** 结构化 DOM 接口：lib.dom 的 Document/Element 与 linkedom 的实现都满足 */
+export interface HtmlNode {
+  nodeType: number;
+  textContent: string | null;
+  childNodes: ArrayLike<HtmlNode>;
+}
+
+export interface HtmlElement extends HtmlNode {
+  tagName: string;
+  getAttribute(name: string): string | null;
+  remove(): void;
+}
+
+export interface HtmlDocument {
+  querySelector(selectors: string): HtmlElement | null;
+  querySelectorAll(selectors: string): ArrayLike<HtmlElement>;
+  getElementById(id: string): HtmlElement | null;
+  body: HtmlElement | null;
+}
+
+/** DOM 节点类型常量（不依赖全局 Node，linkedom 下也可用） */
+const ELEMENT_NODE = 1;
+const TEXT_NODE = 3;
+
+/** 允许进入节点树的标签（渲染端也会再校验一遍，见 views/web-detail-view.tsx） */
+export const ALLOWED_TAGS = new Set([
+  "p",
+  "br",
+  "hr",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "ul",
+  "ol",
+  "li",
+  "strong",
+  "b",
+  "em",
+  "i",
+  "u",
+  "s",
+  "del",
+  "sup",
+  "sub",
+  "code",
+  "pre",
+  "blockquote",
+  "a",
+  "img",
+  "table",
+  "thead",
+  "tbody",
+  "tr",
+  "th",
+  "td",
+  "figure",
+  "figcaption",
+  "span",
+  "div",
+  "section",
+  "article",
 ]);
 
-const DROP_SELECTOR = "script,style,noscript,template,iframe,svg,link,meta,form,input,button,select,textarea,audio,video,object,embed";
+const DROP_SELECTOR =
+  "script,style,noscript,template,iframe,svg,link,meta,form,input,button,select,textarea,audio,video,object,embed";
 
 const MAX_NODES = 4000;
 const MAX_DEPTH = 25;
@@ -43,10 +101,9 @@ function absolutize(url: string, base: string): string | null {
   }
 }
 
-/** 抓取到的 HTML → 白名单节点树；无法提炼出足够正文时返回 null */
-export function extractReaderNodes(html: string, baseUrl: string): ReaderNode[] | null {
-  const doc = new DOMParser().parseFromString(html, "text/html");
-  doc.querySelectorAll(DROP_SELECTOR).forEach((el) => el.remove());
+/** 已解析文档 → 白名单节点树；无法提炼出足够正文时返回 null */
+export function extractReaderNodes(doc: HtmlDocument, baseUrl: string): ReaderNode[] | null {
+  Array.from(doc.querySelectorAll(DROP_SELECTOR)).forEach((el) => el.remove());
 
   const root =
     doc.querySelector("article") ??
@@ -78,15 +135,15 @@ export function extractReaderNodes(html: string, baseUrl: string): ReaderNode[] 
 }
 
 function convertNode(
-  node: Node,
+  node: HtmlNode,
   base: string,
   depth: number,
-  counter: { n: number }
+  counter: { n: number },
 ): ReaderNode | ReaderNode[] | null {
   if (depth > MAX_DEPTH || counter.n > MAX_NODES) {
     return null;
   }
-  if (node.nodeType === Node.TEXT_NODE) {
+  if (node.nodeType === TEXT_NODE) {
     const text = node.textContent ?? "";
     if (text.trim() === "") {
       return null;
@@ -94,11 +151,11 @@ function convertNode(
     counter.n += 1;
     return { tag: "#text", text };
   }
-  if (node.nodeType !== Node.ELEMENT_NODE) {
+  if (node.nodeType !== ELEMENT_NODE) {
     return null;
   }
 
-  const el = node as Element;
+  const el = node as HtmlElement;
   const tag = el.tagName.toLowerCase();
   if (!ALLOWED_TAGS.has(tag)) {
     return null;
@@ -132,10 +189,10 @@ function convertNode(
 }
 
 function convertChildren(
-  el: Element,
+  el: HtmlElement,
   base: string,
   depth: number,
-  counter: { n: number }
+  counter: { n: number },
 ): ReaderNode[] {
   const children: ReaderNode[] = [];
   for (const child of Array.from(el.childNodes)) {

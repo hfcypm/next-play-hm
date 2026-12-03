@@ -20,11 +20,7 @@ const MAX_THUMB_RATIO = 0.2;
 const EDGE = 4;
 const BUBBLE_H = 22;
 
-export function ScrollBarIndicator({
-  container,
-}: {
-  container?: RefObject<HTMLElement | null>;
-}) {
+export function ScrollBarIndicator({ container }: { container?: RefObject<HTMLElement | null> }) {
   const [metrics, setMetrics] = useState({ progress: 0, view: 0, content: 0 });
   const [visible, setVisible] = useState(false);
   const hideTimer = useRef<number | null>(null);
@@ -38,7 +34,7 @@ export function ScrollBarIndicator({
       const doc = document.documentElement;
       return { top: window.scrollY, content: doc.scrollHeight, view: window.innerHeight };
     };
-    const onScroll = () => {
+    const apply = () => {
       const { top, content, view } = read();
       const max = content - view;
       const progress = max > 0 ? Math.min(Math.max(top / max, 0), 1) : 0;
@@ -49,17 +45,32 @@ export function ScrollBarIndicator({
       }
       hideTimer.current = window.setTimeout(() => setVisible(false), HIDE_DELAY_MS);
     };
+    // 滚动事件按帧合并：每个 scroll 事件都 setState 会在长文里造成无谓的重渲染
+    let pending: number | null = null;
+    const schedule = () => {
+      if (pending !== null) {
+        return;
+      }
+      pending = requestAnimationFrame(() => {
+        pending = null;
+        apply();
+      });
+    };
     // 初帧经 rAF 读取（避免 effect 内同步 setState）
-    const raf = requestAnimationFrame(onScroll);
+    const raf = requestAnimationFrame(apply);
     const target: HTMLElement | Window = container?.current ?? window;
-    target.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll, { passive: true });
+    target.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule, { passive: true });
     return () => {
       cancelAnimationFrame(raf);
-      target.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      if (pending !== null) {
+        cancelAnimationFrame(pending);
+      }
+      target.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
       if (hideTimer.current !== null) {
         window.clearTimeout(hideTimer.current);
+        hideTimer.current = null;
       }
     };
   }, [container]);
@@ -72,13 +83,13 @@ export function ScrollBarIndicator({
 
   const thumbLen = Math.min(
     Math.max(Math.round((view / content) * view), MIN_THUMB),
-    Math.round(view * MAX_THUMB_RATIO)
+    Math.round(view * MAX_THUMB_RATIO),
   );
   const thumbY = progress * (view - thumbLen);
   // 浮标垂直中心锚定 thumb 中心，并夹在屏内
   const bubbleCenter = Math.min(
     Math.max(thumbY + thumbLen / 2, BUBBLE_H / 2 + 4),
-    view - BUBBLE_H / 2 - 4
+    view - BUBBLE_H / 2 - 4,
   );
   const percent = Math.max(1, Math.floor(progress * 100));
 

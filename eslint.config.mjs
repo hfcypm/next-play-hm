@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // 测试覆盖率报告是生成物（含第三方 HTML/JS），不参与 lint
+    "coverage/**",
   ]),
 ]);
 

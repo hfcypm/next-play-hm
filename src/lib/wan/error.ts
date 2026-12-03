@@ -20,6 +20,19 @@ export const WAN_ERROR_KIND = {
 
 export type WanErrorKind = (typeof WAN_ERROR_KIND)[keyof typeof WAN_ERROR_KIND];
 
+const WAN_ERROR_KINDS = new Set<string>(Object.values(WAN_ERROR_KIND));
+
+/**
+ * 把外部传入的 kind 字符串收敛为合法枚举值；未知值回落 NETWORK。
+ * 注意：WAN_ERROR_KIND 的键是 NETWORK/TIMEOUT/…，值才是 "network"/"timeout"，
+ * 查表必须按值判定（上一版按 WAN_ERROR_KIND[kind] 查，代理错误一律被降级成 network）。
+ */
+function toWanErrorKind(value: string | undefined): WanErrorKind {
+  return value !== undefined && WAN_ERROR_KINDS.has(value)
+    ? (value as WanErrorKind)
+    : WAN_ERROR_KIND.NETWORK;
+}
+
 export class WanError extends Error {
   readonly kind: WanErrorKind;
   readonly code: number;
@@ -41,9 +54,7 @@ export class WanError extends Error {
 
   /** 仅幂等 GET 的传输类错误可重试（NETWORK / TIMEOUT） */
   get isRetryable(): boolean {
-    return (
-      this.kind === WAN_ERROR_KIND.NETWORK || this.kind === WAN_ERROR_KIND.TIMEOUT
-    );
+    return this.kind === WAN_ERROR_KIND.NETWORK || this.kind === WAN_ERROR_KIND.TIMEOUT;
   }
 
   /** 把底层抛出的任意异常归一为 WanError（对应 HttpError.fromSystem） */
@@ -84,12 +95,7 @@ export class WanError extends Error {
       body.wanError !== null
     ) {
       const e = body.wanError as { kind?: string; code?: number; message?: string };
-      const kind = (WAN_ERROR_KIND as Record<string, WanErrorKind>)[e.kind ?? ""];
-      return new WanError(
-        kind ?? WAN_ERROR_KIND.NETWORK,
-        e.code ?? -1,
-        e.message ?? "未知错误"
-      );
+      return new WanError(toWanErrorKind(e.kind), e.code ?? -1, e.message ?? "未知错误");
     }
     return new WanError(WAN_ERROR_KIND.NETWORK, -1, "代理响应异常");
   }
