@@ -20,6 +20,7 @@ import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GlassCard } from "@/components/wan/glass-card";
+import { SkinPicker } from "@/components/skin/skin-picker";
 import { PageTitle } from "@/components/wan/page-title";
 import { TabMineIcon } from "@/components/icons/hm-icons";
 import { useLogout, useUser } from "@/hooks/wan-queries";
@@ -30,11 +31,12 @@ import { userDisplayName } from "@/lib/wan/models";
 import { cn } from "@/lib/utils";
 
 /*
- * 我的页视图（对应鸿蒙 Mine）：用户卡 + 设置卡（语言/主题）+ 退出登录。
+ * 我的页视图（对应鸿蒙 Mine）：用户卡 + 设置卡（语言/主题）+ 皮肤选择器 + 退出登录。
  * - 登录态由 useUser() 订阅（对应 AppStorage wanLogged/wanUser 全局发布）；
  *   加载中显示骨架、失败显示可重试的错误条 —— 不再把「加载中 / 失败」都画成「未登录」
  * - 主题三态经 next-themes（对应 ThemeManager.setMode，即时生效）
  * - 语言三态经 Server Action 写 cookie + router.refresh（对应语言菜单，Web 即时生效）
+ * - 节日皮肤经 SkinPicker 即时切换（写 cookie，装饰层与调色板立刻生效）
  * - 退出经 AlertDialog 二次确认（对应 AlertDialog「确定退出当前账号？」）
  */
 
@@ -124,6 +126,9 @@ export function MineView({ languageMode }: { languageMode: LanguageMode }) {
         <div className="mx-4 h-px bg-pal-card-border" />
         <SettingRow label={t("mine.settingTheme")} popover={<ThemeMenu />} />
       </GlassCard>
+
+      {/* 节日皮肤：点一下全站生效（详见 components/skin/skin-picker.tsx） */}
+      <SkinPicker />
 
       {/* 退出登录：固定底部样式由流内留白承担（登录态才显示） */}
       {user ? (

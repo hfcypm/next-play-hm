@@ -188,6 +188,8 @@
   --color-pal-bar: var(--pal-bar);
   --color-pal-bar-border: var(--pal-bar-border);
   --color-pal-bar-shadow: var(--pal-bar-shadow);
+  /* 调色板里没有独立的 muted 原始值：bg-pal-muted 借用 shadcn 的 --muted（皮肤会各自覆盖它） */
+  --color-pal-muted: var(--muted);
 
   /* —— 阴影 token（对应鸿蒙卡片/底栏投影）—— */
   --shadow-glass: 0 4px 10px var(--pal-card-shadow);

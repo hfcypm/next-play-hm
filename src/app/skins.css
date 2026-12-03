@@ -1,0 +1,961 @@
+/*
+ * 节日皮肤：调色板 + 氛围背景 + 装饰动画。
+ *
+ * 约定：
+ * - 选择器用 [data-skin="<id>"]（不带 :root）：「我的」页的皮肤卡片直接挂 data-skin
+ *   就能预览真实 token；暗色变体同时匹配 [data-skin="<id>"].dark（根元素）与
+ *   .dark [data-skin="<id>"]（暗色模式下的预览块），特异性都高于各自的浅色块
+ * - 每组只覆盖 --pal-* 与少数 shadcn 字面量；其余语义变量引用 --pal-*，自动跟随
+ * - 文字对比度由 src/lib/config/skins.test.ts 按「不劣于原版」的下限把关
+ * - 装饰层分背景（z-index:-1，大型场景）与前景（z-index:30，粒子），全部 pointer-events:none；
+ *   动画只用 transform / opacity，prefers-reduced-motion 下停用
+ */
+
+/* ───────────────────────── 春节 · 朱红鎏金 ───────────────────────── */
+[data-skin="spring-festival"] {
+  --pal-bg-top: #fbdcd3;
+  --pal-bg-mid: #fff5ef;
+  --pal-bg-bottom: #f9d5cb;
+
+  --pal-card: rgba(255, 255, 255, 0.7);
+  --pal-card-border: rgba(255, 240, 220, 0.85);
+  --pal-card-shadow: rgba(150, 30, 30, 0.1);
+
+  --pal-text-primary: #3a1210;
+  --pal-text-secondary: #7b3a31;
+  --pal-text-tertiary: #b38378;
+
+  --pal-accent: #c8102e;
+  --pal-idle: #a88a82;
+
+  --pal-pill: rgba(255, 255, 255, 0.94);
+  --pal-pill-shadow: rgba(170, 40, 30, 0.16);
+
+  --pal-bar: rgba(255, 247, 243, 0.84);
+  --pal-bar-border: rgba(255, 236, 214, 0.9);
+  --pal-bar-shadow: rgba(150, 30, 30, 0.18);
+
+  --popover: rgba(255, 250, 247, 0.97);
+  --secondary: rgba(255, 255, 255, 0.5);
+  --muted: rgba(140, 30, 20, 0.06);
+  --accent: rgba(200, 16, 46, 0.1);
+  --border: rgba(150, 40, 30, 0.1);
+  --input: rgba(255, 255, 255, 0.75);
+  --destructive: #c8102e;
+  --chart-1: #c8102e;
+  --chart-2: #e3b341;
+  --chart-3: #3fae7a;
+  --sidebar-accent: rgba(255, 255, 255, 0.65);
+
+  /* 皮肤私有：装饰用色 */
+  --skin-gold: #e3b341;
+  --skin-spark: #f0c14b;
+}
+
+[data-skin="spring-festival"].dark,
+.dark [data-skin="spring-festival"] {
+  --pal-bg-top: #2a0b0c;
+  --pal-bg-mid: #1f0c0d;
+  --pal-bg-bottom: #160708;
+
+  --pal-card: rgba(255, 225, 205, 0.07);
+  --pal-card-border: rgba(246, 211, 101, 0.16);
+  --pal-card-shadow: rgba(0, 0, 0, 0.35);
+
+  --pal-text-primary: #fdeee8;
+  --pal-text-secondary: #e3b9ad;
+  --pal-text-tertiary: #a97d73;
+
+  --pal-accent: #f2554b;
+  --pal-idle: #9b837b;
+
+  --pal-pill: rgba(66, 22, 20, 0.95);
+  --pal-pill-shadow: rgba(0, 0, 0, 0.4);
+
+  --pal-bar: rgba(40, 14, 13, 0.84);
+  --pal-bar-border: rgba(246, 211, 101, 0.18);
+  --pal-bar-shadow: rgba(0, 0, 0, 0.45);
+
+  --popover: rgba(46, 17, 16, 0.97);
+  --secondary: rgba(255, 255, 255, 0.08);
+  --muted: rgba(255, 220, 200, 0.07);
+  --accent: rgba(242, 85, 75, 0.16);
+  --border: rgba(246, 211, 101, 0.14);
+  --input: rgba(255, 255, 255, 0.06);
+  --destructive: #f2554b;
+  --chart-1: #f2554b;
+  --chart-2: #f6d365;
+  --chart-3: #3fae7a;
+  --sidebar-accent: rgba(255, 255, 255, 0.07);
+
+  --skin-gold: #f6d365;
+  --skin-spark: #ffe08a;
+}
+
+/* ───────────────────────── 圣诞 · 松绿雪夜 ───────────────────────── */
+[data-skin="christmas"] {
+  --pal-bg-top: #dcefe4;
+  --pal-bg-mid: #f3f8f4;
+  --pal-bg-bottom: #e0ede5;
+
+  --pal-card: rgba(255, 255, 255, 0.68);
+  --pal-card-border: rgba(255, 255, 255, 0.8);
+  --pal-card-shadow: rgba(20, 80, 50, 0.1);
+
+  --pal-text-primary: #16382a;
+  --pal-text-secondary: #45695a;
+  --pal-text-tertiary: #7f9d8e;
+
+  --pal-accent: #1f7a4c;
+  --pal-idle: #6f8f80;
+
+  --pal-pill: rgba(255, 255, 255, 0.94);
+  --pal-pill-shadow: rgba(20, 80, 50, 0.16);
+
+  --pal-bar: rgba(246, 251, 248, 0.84);
+  --pal-bar-border: rgba(255, 255, 255, 0.85);
+  --pal-bar-shadow: rgba(20, 80, 50, 0.18);
+
+  --popover: rgba(250, 253, 251, 0.97);
+  --secondary: rgba(255, 255, 255, 0.5);
+  --muted: rgba(20, 70, 45, 0.06);
+  --accent: rgba(31, 122, 76, 0.1);
+  --border: rgba(20, 70, 45, 0.1);
+  --input: rgba(255, 255, 255, 0.75);
+  --destructive: #c62839;
+  --chart-1: #c62839;
+  --chart-2: #e3b341;
+  --chart-3: #1f7a4c;
+  --sidebar-accent: rgba(255, 255, 255, 0.65);
+
+  --skin-flake: #7fb0cc;
+  --skin-flake-glow: rgba(127, 176, 204, 0.45);
+  --skin-wire: rgba(22, 56, 42, 0.55);
+}
+
+[data-skin="christmas"].dark,
+.dark [data-skin="christmas"] {
+  --pal-bg-top: #0a2018;
+  --pal-bg-mid: #0d281e;
+  --pal-bg-bottom: #081a13;
+
+  --pal-card: rgba(220, 255, 235, 0.07);
+  --pal-card-border: rgba(255, 255, 255, 0.1);
+  --pal-card-shadow: rgba(0, 0, 0, 0.35);
+
+  --pal-text-primary: #eaf6ee;
+  --pal-text-secondary: #a8c9b8;
+  --pal-text-tertiary: #6e9482;
+
+  --pal-accent: #2aa866;
+  --pal-idle: #7f9a8c;
+
+  --pal-pill: rgba(22, 60, 44, 0.95);
+  --pal-pill-shadow: rgba(0, 0, 0, 0.4);
+
+  --pal-bar: rgba(12, 40, 30, 0.84);
+  --pal-bar-border: rgba(255, 255, 255, 0.12);
+  --pal-bar-shadow: rgba(0, 0, 0, 0.45);
+
+  --popover: rgba(16, 44, 34, 0.97);
+  --secondary: rgba(255, 255, 255, 0.08);
+  --muted: rgba(220, 255, 235, 0.07);
+  --accent: rgba(42, 168, 102, 0.18);
+  --border: rgba(220, 255, 235, 0.1);
+  --input: rgba(255, 255, 255, 0.06);
+  --destructive: #ff6b6b;
+  --chart-1: #ff6b6b;
+  --chart-2: #f6d365;
+  --chart-3: #4fd08a;
+  --sidebar-accent: rgba(255, 255, 255, 0.07);
+
+  --skin-flake: #ffffff;
+  --skin-flake-glow: rgba(255, 255, 255, 0.5);
+  --skin-wire: rgba(255, 255, 255, 0.4);
+}
+
+/* ───────────────────────── 万圣节 · 南瓜夜 ───────────────────────── */
+[data-skin="halloween"] {
+  --pal-bg-top: #ffe3c7;
+  --pal-bg-mid: #fff4e8;
+  --pal-bg-bottom: #ffd9b3;
+
+  --pal-card: rgba(255, 255, 255, 0.68);
+  --pal-card-border: rgba(255, 236, 215, 0.85);
+  --pal-card-shadow: rgba(120, 50, 10, 0.1);
+
+  --pal-text-primary: #3a1c0c;
+  --pal-text-secondary: #7a4a28;
+  --pal-text-tertiary: #b88d68;
+
+  --pal-accent: #d9480f;
+  --pal-idle: #a98a70;
+
+  --pal-pill: rgba(255, 255, 255, 0.94);
+  --pal-pill-shadow: rgba(140, 60, 10, 0.16);
+
+  --pal-bar: rgba(255, 246, 236, 0.84);
+  --pal-bar-border: rgba(255, 232, 205, 0.9);
+  --pal-bar-shadow: rgba(140, 60, 10, 0.18);
+
+  --popover: rgba(255, 250, 244, 0.97);
+  --secondary: rgba(255, 255, 255, 0.5);
+  --muted: rgba(120, 50, 10, 0.06);
+  --accent: rgba(217, 72, 15, 0.1);
+  --border: rgba(120, 50, 10, 0.1);
+  --input: rgba(255, 255, 255, 0.75);
+  --destructive: #c92a2a;
+  --chart-1: #d9480f;
+  --chart-2: #7048e8;
+  --chart-3: #f59f00;
+  --sidebar-accent: rgba(255, 255, 255, 0.65);
+
+  --skin-bat: #2e1065;
+  --skin-web: rgba(88, 28, 135, 0.35);
+  --skin-pumpkin-face: #3a1c0c;
+  --skin-moon: #fff1c9;
+  --skin-moon-glow: rgba(255, 196, 110, 0.55);
+}
+
+[data-skin="halloween"].dark,
+.dark [data-skin="halloween"] {
+  --pal-bg-top: #1b0f33;
+  --pal-bg-mid: #140b26;
+  --pal-bg-bottom: #0d0719;
+
+  --pal-card: rgba(235, 215, 255, 0.07);
+  --pal-card-border: rgba(255, 170, 80, 0.16);
+  --pal-card-shadow: rgba(0, 0, 0, 0.4);
+
+  --pal-text-primary: #f4eaff;
+  --pal-text-secondary: #c4b0e0;
+  --pal-text-tertiary: #8f7bb0;
+
+  --pal-accent: #e86a0c;
+  --pal-idle: #8f82a8;
+
+  --pal-pill: rgba(44, 26, 78, 0.95);
+  --pal-pill-shadow: rgba(0, 0, 0, 0.45);
+
+  --pal-bar: rgba(26, 14, 48, 0.84);
+  --pal-bar-border: rgba(255, 170, 80, 0.18);
+  --pal-bar-shadow: rgba(0, 0, 0, 0.5);
+
+  --popover: rgba(34, 19, 62, 0.97);
+  --secondary: rgba(255, 255, 255, 0.08);
+  --muted: rgba(235, 215, 255, 0.07);
+  --accent: rgba(232, 106, 12, 0.18);
+  --border: rgba(255, 170, 80, 0.14);
+  --input: rgba(255, 255, 255, 0.06);
+  --destructive: #ff6b6b;
+  --chart-1: #ff8a1f;
+  --chart-2: #a678ff;
+  --chart-3: #ffd43b;
+  --sidebar-accent: rgba(255, 255, 255, 0.07);
+
+  --skin-bat: #c4b5fd;
+  --skin-web: rgba(221, 214, 254, 0.3);
+  --skin-pumpkin-face: #ffe08a;
+  --skin-moon: #ffe9b0;
+  --skin-moon-glow: rgba(255, 196, 110, 0.6);
+}
+
+/* ───────────────────────── 中秋 · 月白桂影 ───────────────────────── */
+[data-skin="mid-autumn"] {
+  --pal-bg-top: #dfe7f6;
+  --pal-bg-mid: #f4f6fb;
+  --pal-bg-bottom: #e2e8f5;
+
+  --pal-card: rgba(255, 255, 255, 0.68);
+  --pal-card-border: rgba(255, 255, 255, 0.8);
+  --pal-card-shadow: rgba(30, 50, 110, 0.1);
+
+  --pal-text-primary: #1b2748;
+  --pal-text-secondary: #4c5c85;
+  --pal-text-tertiary: #8d9aba;
+
+  --pal-accent: #a96b14;
+  --pal-idle: #8591ad;
+
+  --pal-pill: rgba(255, 255, 255, 0.94);
+  --pal-pill-shadow: rgba(30, 50, 110, 0.14);
+
+  --pal-bar: rgba(245, 248, 253, 0.84);
+  --pal-bar-border: rgba(255, 255, 255, 0.85);
+  --pal-bar-shadow: rgba(30, 50, 110, 0.18);
+
+  --popover: rgba(250, 251, 254, 0.97);
+  --secondary: rgba(255, 255, 255, 0.5);
+  --muted: rgba(30, 50, 110, 0.06);
+  --accent: rgba(169, 107, 20, 0.12);
+  --border: rgba(30, 50, 110, 0.1);
+  --input: rgba(255, 255, 255, 0.75);
+  --destructive: #d64545;
+  --chart-1: #a96b14;
+  --chart-2: #3f6fe3;
+  --chart-3: #3fae7a;
+  --sidebar-accent: rgba(255, 255, 255, 0.65);
+
+  --skin-moon: #fff3c4;
+  --skin-moon-glow: rgba(250, 214, 120, 0.6);
+  --skin-cloud: rgba(255, 255, 255, 0.85);
+  --skin-star: #c9972b;
+  --skin-lantern: #f08a24;
+}
+
+[data-skin="mid-autumn"].dark,
+.dark [data-skin="mid-autumn"] {
+  --pal-bg-top: #0a1332;
+  --pal-bg-mid: #0c1738;
+  --pal-bg-bottom: #070d24;
+
+  --pal-card: rgba(215, 225, 255, 0.07);
+  --pal-card-border: rgba(242, 193, 78, 0.16);
+  --pal-card-shadow: rgba(0, 0, 0, 0.4);
+
+  --pal-text-primary: #eef2ff;
+  --pal-text-secondary: #aab6dc;
+  --pal-text-tertiary: #707ea9;
+
+  --pal-accent: #c4840f;
+  --pal-idle: #7f8bb0;
+
+  --pal-pill: rgba(24, 36, 82, 0.95);
+  --pal-pill-shadow: rgba(0, 0, 0, 0.45);
+
+  --pal-bar: rgba(12, 22, 56, 0.84);
+  --pal-bar-border: rgba(242, 193, 78, 0.18);
+  --pal-bar-shadow: rgba(0, 0, 0, 0.5);
+
+  --popover: rgba(16, 26, 64, 0.97);
+  --secondary: rgba(255, 255, 255, 0.08);
+  --muted: rgba(215, 225, 255, 0.07);
+  --accent: rgba(196, 132, 15, 0.2);
+  --border: rgba(242, 193, 78, 0.14);
+  --input: rgba(255, 255, 255, 0.06);
+  --destructive: #ff6b6b;
+  --chart-1: #f2c14e;
+  --chart-2: #5f8fff;
+  --chart-3: #4fd08a;
+  --sidebar-accent: rgba(255, 255, 255, 0.07);
+
+  --skin-moon: #ffe9a8;
+  --skin-moon-glow: rgba(255, 220, 140, 0.5);
+  --skin-cloud: rgba(190, 205, 255, 0.22);
+  --skin-star: #fff3c4;
+  --skin-lantern: #ff9d3c;
+}
+
+/* ───────────────────────── 七夕 · 星河鹊桥 ───────────────────────── */
+[data-skin="qixi"] {
+  --pal-bg-top: #fbe0ee;
+  --pal-bg-mid: #fdf3f8;
+  --pal-bg-bottom: #f6d9ea;
+
+  --pal-card: rgba(255, 255, 255, 0.7);
+  --pal-card-border: rgba(255, 255, 255, 0.85);
+  --pal-card-shadow: rgba(150, 40, 110, 0.1);
+
+  --pal-text-primary: #3d1233;
+  --pal-text-secondary: #7a3d66;
+  --pal-text-tertiary: #b584a4;
+
+  --pal-accent: #c2255c;
+  --pal-idle: #a9859b;
+
+  --pal-pill: rgba(255, 255, 255, 0.94);
+  --pal-pill-shadow: rgba(150, 40, 110, 0.16);
+
+  --pal-bar: rgba(253, 245, 250, 0.84);
+  --pal-bar-border: rgba(255, 255, 255, 0.9);
+  --pal-bar-shadow: rgba(150, 40, 110, 0.18);
+
+  --popover: rgba(254, 249, 252, 0.97);
+  --secondary: rgba(255, 255, 255, 0.5);
+  --muted: rgba(120, 30, 80, 0.06);
+  --accent: rgba(194, 37, 92, 0.1);
+  --border: rgba(120, 30, 80, 0.1);
+  --input: rgba(255, 255, 255, 0.75);
+  --destructive: #d6336c;
+  --chart-1: #c2255c;
+  --chart-2: #7048e8;
+  --chart-3: #f59f00;
+  --sidebar-accent: rgba(255, 255, 255, 0.65);
+
+  --skin-star: #d6336c;
+  --skin-star-glow: rgba(214, 51, 108, 0.4);
+  --skin-cloud: rgba(255, 255, 255, 0.8);
+  --skin-bridge: rgba(194, 37, 92, 0.55);
+}
+
+[data-skin="qixi"].dark,
+.dark [data-skin="qixi"] {
+  --pal-bg-top: #24102e;
+  --pal-bg-mid: #1b0c25;
+  --pal-bg-bottom: #130818;
+
+  --pal-card: rgba(255, 215, 240, 0.07);
+  --pal-card-border: rgba(255, 170, 215, 0.14);
+  --pal-card-shadow: rgba(0, 0, 0, 0.4);
+
+  --pal-text-primary: #fbeaf6;
+  --pal-text-secondary: #dcb4cf;
+  --pal-text-tertiary: #a07f9a;
+
+  --pal-accent: #ee5f90;
+  --pal-idle: #9a819a;
+
+  --pal-pill: rgba(60, 26, 70, 0.95);
+  --pal-pill-shadow: rgba(0, 0, 0, 0.45);
+
+  --pal-bar: rgba(34, 14, 44, 0.84);
+  --pal-bar-border: rgba(255, 170, 215, 0.16);
+  --pal-bar-shadow: rgba(0, 0, 0, 0.5);
+
+  --popover: rgba(44, 20, 54, 0.97);
+  --secondary: rgba(255, 255, 255, 0.08);
+  --muted: rgba(255, 215, 240, 0.07);
+  --accent: rgba(238, 95, 144, 0.18);
+  --border: rgba(255, 170, 215, 0.12);
+  --input: rgba(255, 255, 255, 0.06);
+  --destructive: #ff6b8b;
+  --chart-1: #f06595;
+  --chart-2: #a678ff;
+  --chart-3: #ffd43b;
+  --sidebar-accent: rgba(255, 255, 255, 0.07);
+
+  --skin-star: #ffd6e8;
+  --skin-star-glow: rgba(255, 170, 215, 0.6);
+  --skin-cloud: rgba(240, 170, 220, 0.16);
+  --skin-bridge: rgba(255, 190, 225, 0.7);
+}
+
+/* ───────────────────────── 端午 · 青竹粽香 ───────────────────────── */
+[data-skin="duanwu"] {
+  --pal-bg-top: #dff0e0;
+  --pal-bg-mid: #f4f9f2;
+  --pal-bg-bottom: #e3efd9;
+
+  --pal-card: rgba(255, 255, 255, 0.68);
+  --pal-card-border: rgba(255, 255, 255, 0.8);
+  --pal-card-shadow: rgba(40, 90, 40, 0.1);
+
+  --pal-text-primary: #17361c;
+  --pal-text-secondary: #47694c;
+  --pal-text-tertiary: #819f83;
+
+  --pal-accent: #4a8f2a;
+  --pal-idle: #7d967c;
+
+  --pal-pill: rgba(255, 255, 255, 0.94);
+  --pal-pill-shadow: rgba(40, 90, 40, 0.16);
+
+  --pal-bar: rgba(246, 251, 244, 0.84);
+  --pal-bar-border: rgba(255, 255, 255, 0.85);
+  --pal-bar-shadow: rgba(40, 90, 40, 0.18);
+
+  --popover: rgba(250, 253, 249, 0.97);
+  --secondary: rgba(255, 255, 255, 0.5);
+  --muted: rgba(40, 90, 40, 0.06);
+  --accent: rgba(74, 143, 42, 0.12);
+  --border: rgba(40, 90, 40, 0.1);
+  --input: rgba(255, 255, 255, 0.75);
+  --destructive: #c92a2a;
+  --chart-1: #4a8f2a;
+  --chart-2: #e3b341;
+  --chart-3: #3fae7a;
+  --sidebar-accent: rgba(255, 255, 255, 0.65);
+
+  --skin-leaf: #3f8a2c;
+  --skin-leaf-dark: #2c6a1f;
+  --skin-rope: #d9480f;
+  --skin-drift-leaf: #5aa33a;
+}
+
+[data-skin="duanwu"].dark,
+.dark [data-skin="duanwu"] {
+  --pal-bg-top: #0c1f10;
+  --pal-bg-mid: #0f2614;
+  --pal-bg-bottom: #091a0c;
+
+  --pal-card: rgba(225, 255, 215, 0.07);
+  --pal-card-border: rgba(200, 235, 150, 0.14);
+  --pal-card-shadow: rgba(0, 0, 0, 0.35);
+
+  --pal-text-primary: #ecf7ea;
+  --pal-text-secondary: #a9cba6;
+  --pal-text-tertiary: #6f9370;
+
+  --pal-accent: #52a32e;
+  --pal-idle: #7f9a80;
+
+  --pal-pill: rgba(24, 58, 28, 0.95);
+  --pal-pill-shadow: rgba(0, 0, 0, 0.4);
+
+  --pal-bar: rgba(14, 40, 18, 0.84);
+  --pal-bar-border: rgba(200, 235, 150, 0.16);
+  --pal-bar-shadow: rgba(0, 0, 0, 0.45);
+
+  --popover: rgba(18, 46, 22, 0.97);
+  --secondary: rgba(255, 255, 255, 0.08);
+  --muted: rgba(225, 255, 215, 0.07);
+  --accent: rgba(82, 163, 46, 0.2);
+  --border: rgba(200, 235, 150, 0.12);
+  --input: rgba(255, 255, 255, 0.06);
+  --destructive: #ff6b6b;
+  --chart-1: #7ccf4a;
+  --chart-2: #f6d365;
+  --chart-3: #4fd08a;
+  --sidebar-accent: rgba(255, 255, 255, 0.07);
+
+  --skin-leaf: #6fc24a;
+  --skin-leaf-dark: #3f8a2c;
+  --skin-rope: #ff8a3c;
+  --skin-drift-leaf: #8fd66a;
+}
+
+/* ───────────────────────── 氛围背景（body 多层渐变） ───────────────────────── */
+:root[data-skin="spring-festival"] body {
+  background-image:
+    radial-gradient(1100px 520px at 50% -8%, rgba(246, 211, 101, 0.4), transparent 62%),
+    radial-gradient(900px 480px at 100% 0%, rgba(200, 16, 46, 0.1), transparent 60%),
+    radial-gradient(900px 480px at 0% 0%, rgba(200, 16, 46, 0.08), transparent 60%),
+    repeating-linear-gradient(45deg, rgba(227, 179, 65, 0.07) 0 1px, transparent 1px 30px),
+    repeating-linear-gradient(-45deg, rgba(227, 179, 65, 0.07) 0 1px, transparent 1px 30px),
+    linear-gradient(180deg, var(--pal-bg-top) 0%, var(--pal-bg-mid) 40%, var(--pal-bg-bottom) 100%);
+}
+:root[data-skin="spring-festival"].dark body {
+  background-image:
+    radial-gradient(1000px 500px at 50% -10%, rgba(246, 211, 101, 0.2), transparent 60%),
+    radial-gradient(900px 600px at 50% 110%, rgba(200, 16, 46, 0.28), transparent 60%),
+    repeating-linear-gradient(45deg, rgba(246, 211, 101, 0.05) 0 1px, transparent 1px 30px),
+    repeating-linear-gradient(-45deg, rgba(246, 211, 101, 0.05) 0 1px, transparent 1px 30px),
+    linear-gradient(180deg, var(--pal-bg-top) 0%, var(--pal-bg-mid) 40%, var(--pal-bg-bottom) 100%);
+}
+
+:root[data-skin="christmas"] body {
+  background-image:
+    radial-gradient(900px 420px at 50% -10%, rgba(31, 122, 76, 0.16), transparent 60%),
+    radial-gradient(700px 420px at 100% 100%, rgba(198, 40, 57, 0.08), transparent 60%),
+    linear-gradient(180deg, var(--pal-bg-top) 0%, var(--pal-bg-mid) 40%, var(--pal-bg-bottom) 100%);
+}
+:root[data-skin="christmas"].dark body {
+  background-image:
+    radial-gradient(900px 420px at 50% -10%, rgba(79, 208, 138, 0.14), transparent 60%),
+    radial-gradient(700px 500px at 100% 100%, rgba(198, 40, 57, 0.16), transparent 60%),
+    linear-gradient(180deg, var(--pal-bg-top) 0%, var(--pal-bg-mid) 40%, var(--pal-bg-bottom) 100%);
+}
+
+:root[data-skin="halloween"] body {
+  background-image:
+    radial-gradient(800px 420px at 85% -5%, rgba(112, 72, 232, 0.14), transparent 60%),
+    radial-gradient(900px 520px at 0% 100%, rgba(217, 72, 15, 0.12), transparent 60%),
+    linear-gradient(180deg, var(--pal-bg-top) 0%, var(--pal-bg-mid) 40%, var(--pal-bg-bottom) 100%);
+}
+:root[data-skin="halloween"].dark body {
+  background-image:
+    radial-gradient(700px 420px at 88% 4%, rgba(255, 200, 120, 0.2), transparent 55%),
+    radial-gradient(1000px 600px at 0% 100%, rgba(217, 72, 15, 0.22), transparent 60%),
+    linear-gradient(180deg, var(--pal-bg-top) 0%, var(--pal-bg-mid) 40%, var(--pal-bg-bottom) 100%);
+}
+
+:root[data-skin="mid-autumn"] body {
+  background-image:
+    radial-gradient(520px 520px at 88% -6%, rgba(255, 236, 170, 0.7), transparent 62%),
+    radial-gradient(900px 500px at 0% 100%, rgba(30, 50, 110, 0.08), transparent 60%),
+    linear-gradient(180deg, var(--pal-bg-top) 0%, var(--pal-bg-mid) 40%, var(--pal-bg-bottom) 100%);
+}
+:root[data-skin="mid-autumn"].dark body {
+  background-image:
+    radial-gradient(420px 420px at 86% 6%, rgba(255, 226, 150, 0.28), transparent 60%),
+    radial-gradient(1200px 700px at 50% 110%, rgba(40, 60, 140, 0.35), transparent 60%),
+    linear-gradient(180deg, var(--pal-bg-top) 0%, var(--pal-bg-mid) 40%, var(--pal-bg-bottom) 100%);
+}
+
+:root[data-skin="qixi"] body {
+  background-image:
+    radial-gradient(900px 460px at 50% -10%, rgba(240, 101, 149, 0.2), transparent 60%),
+    radial-gradient(700px 420px at 100% 100%, rgba(112, 72, 232, 0.1), transparent 60%),
+    linear-gradient(180deg, var(--pal-bg-top) 0%, var(--pal-bg-mid) 40%, var(--pal-bg-bottom) 100%);
+}
+:root[data-skin="qixi"].dark body {
+  background-image:
+    radial-gradient(1000px 520px at 50% -10%, rgba(240, 101, 149, 0.22), transparent 60%),
+    radial-gradient(800px 500px at 0% 100%, rgba(112, 72, 232, 0.25), transparent 60%),
+    linear-gradient(180deg, var(--pal-bg-top) 0%, var(--pal-bg-mid) 40%, var(--pal-bg-bottom) 100%);
+}
+
+:root[data-skin="duanwu"] body {
+  background-image:
+    radial-gradient(900px 460px at 50% -10%, rgba(74, 143, 42, 0.16), transparent 60%),
+    radial-gradient(700px 420px at 100% 100%, rgba(227, 179, 65, 0.14), transparent 60%),
+    linear-gradient(180deg, var(--pal-bg-top) 0%, var(--pal-bg-mid) 40%, var(--pal-bg-bottom) 100%);
+}
+:root[data-skin="duanwu"].dark body {
+  background-image:
+    radial-gradient(900px 460px at 50% -10%, rgba(111, 194, 74, 0.14), transparent 60%),
+    radial-gradient(700px 500px at 100% 100%, rgba(227, 179, 65, 0.1), transparent 60%),
+    linear-gradient(180deg, var(--pal-bg-top) 0%, var(--pal-bg-mid) 40%, var(--pal-bg-bottom) 100%);
+}
+
+/* ───────────────────────── 皮肤卡片预览（「我的」页） ───────────────────────── */
+/* 卡片挂 data-skin 后，上面每组 token 都会作用到它和它的子元素 —— 预览即真实配色 */
+.skin-swatch {
+  background: linear-gradient(
+    180deg,
+    var(--pal-bg-top) 0%,
+    var(--pal-bg-mid) 45%,
+    var(--pal-bg-bottom) 100%
+  );
+}
+
+/* ───────────────────────── 装饰层 ───────────────────────── */
+.skin-decor {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+/* 背景层：大型场景（灯笼 / 彩灯 / 月亮 / 南瓜 / 粽叶），画在内容之下、body 背景之上 */
+.skin-decor--bg {
+  z-index: -1;
+}
+/* 前景层：粒子（雪 / 星 / 蝙蝠 / 落叶），画在内容之上、导航（z-40/50）之下 */
+.skin-decor--fg {
+  z-index: 30;
+}
+.skin-decor svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes skin-sway {
+  from {
+    transform: rotate(-3.5deg);
+  }
+  to {
+    transform: rotate(3.5deg);
+  }
+}
+@keyframes skin-twinkle {
+  from {
+    opacity: 0.2;
+    transform: scale(0.7) rotate(0deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.15) rotate(18deg);
+  }
+}
+@keyframes skin-fall {
+  to {
+    transform: translate3d(var(--skin-drift, 0px), calc(100vh + 48px), 0);
+  }
+}
+@keyframes skin-fall-spin {
+  to {
+    transform: translate3d(var(--skin-drift, 0px), calc(100vh + 48px), 0) rotate(360deg);
+  }
+}
+@keyframes skin-blink {
+  from {
+    opacity: 0.4;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes skin-fly {
+  from {
+    transform: translate3d(-12vw, 0, 0);
+  }
+  to {
+    transform: translate3d(112vw, 0, 0);
+  }
+}
+@keyframes skin-flap {
+  from {
+    transform: translateY(-5px) scaleY(0.7);
+  }
+  to {
+    transform: translateY(5px) scaleY(1);
+  }
+}
+@keyframes skin-drift {
+  from {
+    transform: translate3d(-28px, 0, 0);
+  }
+  to {
+    transform: translate3d(28px, 0, 0);
+  }
+}
+@keyframes skin-rise {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.92;
+  }
+  88% {
+    opacity: 0.92;
+  }
+  100% {
+    transform: translate3d(var(--skin-drift, 30px), calc(-100vh - 160px), 0);
+    opacity: 0;
+  }
+}
+@keyframes skin-leaf-fall {
+  from {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  to {
+    transform: translate3d(var(--skin-drift, 40px), calc(100vh + 60px), 0) rotate(300deg);
+  }
+}
+
+/* —— 春节：灯笼 + 金色星芒 —— */
+.skin-lantern {
+  position: absolute;
+  top: 0;
+  width: clamp(64px, 10vw, 96px);
+  transform-origin: 50% 0;
+  animation: skin-sway 4.6s ease-in-out infinite alternate;
+  filter: drop-shadow(0 6px 10px rgba(120, 10, 20, 0.25));
+}
+.skin-lantern--a {
+  right: 3%;
+}
+.skin-lantern--b {
+  right: calc(3% + clamp(72px, 11vw, 112px));
+  width: clamp(48px, 7.5vw, 70px);
+  animation-duration: 5.6s;
+  animation-delay: -1.4s;
+}
+.skin-spark {
+  position: absolute;
+  color: var(--skin-spark);
+  animation: skin-twinkle 3.2s ease-in-out infinite alternate;
+  filter: drop-shadow(0 0 4px var(--skin-gold));
+}
+
+/* —— 圣诞：彩灯串 + 飘雪 —— */
+.skin-lights {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 26px;
+}
+.skin-bulb {
+  position: absolute;
+  width: 9px;
+  height: 12px;
+  margin-left: -4.5px;
+  border-radius: 50%;
+  animation: skin-blink 2.2s ease-in-out infinite alternate;
+}
+.skin-lights__wire {
+  stroke: var(--skin-wire);
+}
+.skin-bulb--red {
+  background: #ff4d4f;
+  box-shadow: 0 0 10px 2px rgba(255, 77, 79, 0.75);
+}
+.skin-bulb--gold {
+  background: #ffd43b;
+  box-shadow: 0 0 10px 2px rgba(255, 212, 59, 0.75);
+}
+.skin-bulb--green {
+  background: #40c057;
+  box-shadow: 0 0 10px 2px rgba(64, 192, 87, 0.75);
+}
+.skin-bulb--blue {
+  background: #4dabf7;
+  box-shadow: 0 0 10px 2px rgba(77, 171, 247, 0.75);
+}
+.skin-flake {
+  position: absolute;
+  top: -24px;
+  border-radius: 9999px;
+  background: var(--skin-flake);
+  box-shadow: 0 0 6px 1px var(--skin-flake-glow);
+  animation: skin-fall linear infinite;
+}
+.skin-flake--glyph {
+  background: none;
+  box-shadow: none;
+  color: var(--skin-flake);
+  animation-name: skin-fall-spin;
+  filter: drop-shadow(0 0 2px var(--skin-flake-glow));
+}
+
+/* —— 万圣节：蛛网 / 月亮 / 南瓜 / 蝙蝠 —— */
+.skin-web {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: clamp(96px, 16vw, 168px);
+  color: var(--skin-web);
+}
+.skin-moon {
+  position: absolute;
+  top: 26px;
+  right: 6%;
+  width: clamp(84px, 12vw, 128px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 36% 34%,
+    #fffdf0 0%,
+    var(--skin-moon) 52%,
+    rgba(255, 205, 120, 0.92) 100%
+  );
+  box-shadow: 0 0 46px 14px var(--skin-moon-glow);
+}
+.skin-moon::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 64% 40%, rgba(176, 132, 72, 0.22) 0 9%, transparent 10%),
+    radial-gradient(circle at 40% 64%, rgba(176, 132, 72, 0.18) 0 7%, transparent 8%),
+    radial-gradient(circle at 56% 72%, rgba(176, 132, 72, 0.14) 0 5%, transparent 6%);
+}
+/* 白天不出现月亮（万圣节的月亮只在夜里） */
+.skin-moon--night {
+  display: none;
+}
+.dark .skin-moon--night {
+  display: block;
+}
+.skin-pumpkin {
+  position: absolute;
+  bottom: -18px;
+  width: clamp(96px, 16vw, 168px);
+  filter: drop-shadow(0 6px 12px rgba(60, 20, 0, 0.28));
+}
+.skin-pumpkin--a {
+  right: -10px;
+}
+.skin-pumpkin--b {
+  left: -16px;
+  bottom: -14px;
+  width: clamp(72px, 11vw, 118px);
+}
+.skin-pumpkin__face {
+  fill: var(--skin-pumpkin-face);
+}
+.skin-bat {
+  position: absolute;
+  left: 0;
+  opacity: 0.8;
+  animation: skin-fly linear infinite;
+}
+.skin-bat > div {
+  color: var(--skin-bat);
+  animation: skin-flap 0.45s ease-in-out infinite alternate;
+}
+
+/* —— 中秋：月亮 / 云 / 星 / 孔明灯 —— */
+.skin-moon--autumn {
+  top: 20px;
+  right: 5%;
+  width: clamp(96px, 14vw, 148px);
+}
+.skin-cloud {
+  position: absolute;
+  border-radius: 9999px;
+  background: var(--skin-cloud);
+  filter: blur(12px);
+  animation: skin-drift 34s ease-in-out infinite alternate;
+}
+.skin-star-dot {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--skin-star);
+  animation: skin-twinkle 2.6s ease-in-out infinite alternate;
+}
+/* 星星只在夜里出现 */
+.skin-star-dot {
+  display: none;
+}
+.dark .skin-star-dot {
+  display: block;
+}
+.skin-sky-lantern {
+  position: absolute;
+  bottom: -72px;
+  animation: skin-rise linear infinite;
+}
+
+/* —— 七夕：鹊桥星弧 / 繁星 / 粉云 —— */
+.skin-bridge-dot {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: var(--skin-bridge);
+  animation: skin-twinkle 3s ease-in-out infinite alternate;
+}
+.skin-star {
+  position: absolute;
+  color: var(--skin-star);
+  animation: skin-twinkle 2.8s ease-in-out infinite alternate;
+  filter: drop-shadow(0 0 5px var(--skin-star-glow));
+}
+
+/* —— 端午：竹叶 / 粽子 / 落叶 —— */
+.skin-leaves {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: clamp(120px, 20vw, 220px);
+  transform-origin: 70% 0;
+  animation: skin-sway 6.4s ease-in-out infinite alternate;
+}
+.skin-leaves path {
+  fill: var(--skin-leaf);
+}
+.skin-leaves path:nth-of-type(even) {
+  fill: var(--skin-leaf-dark);
+}
+.skin-zongzi {
+  position: absolute;
+  right: -8px;
+  bottom: -14px;
+  width: clamp(84px, 13vw, 132px);
+  filter: drop-shadow(0 6px 12px rgba(10, 40, 10, 0.25));
+}
+.skin-zongzi__rope {
+  stroke: var(--skin-rope);
+}
+.skin-drift-leaf {
+  position: absolute;
+  top: -32px;
+  color: var(--skin-drift-leaf);
+  animation: skin-leaf-fall linear infinite;
+}
+
+/* 尊重「减少动态效果」：前景粒子整体隐藏，背景场景静止保留 */
+@media (prefers-reduced-motion: reduce) {
+  .skin-decor--fg {
+    display: none;
+  }
+  .skin-decor--bg *,
+  .skin-decor--bg *::before,
+  .skin-decor--bg *::after {
+    animation: none !important;
+  }
+}
+@media print {
+  .skin-decor {
+    display: none;
+  }
+}

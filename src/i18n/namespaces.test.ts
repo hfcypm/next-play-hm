@@ -120,6 +120,7 @@ describe("namespacesForRoute", () => {
       "mine",
       "theme",
       "language",
+      "skins",
     ]);
   });
 

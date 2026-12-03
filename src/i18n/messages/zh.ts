@@ -72,6 +72,25 @@ export default {
     changedToast: "语言已切换",
   },
 
+  skins: {
+    title: "节日皮肤",
+    subtitle: "点一下，全站生效",
+    none: "原版",
+    noneDesc: "鸿蒙 PlayHM 默认配色",
+    springFestival: "春节",
+    springFestivalDesc: "朱红鎏金 · 灯笼高挂",
+    christmas: "圣诞",
+    christmasDesc: "松绿雪夜 · 彩灯飘雪",
+    halloween: "万圣节",
+    halloweenDesc: "南瓜夜 · 蝙蝠月影",
+    midAutumn: "中秋",
+    midAutumnDesc: "月白桂影 · 孔明灯",
+    qixi: "七夕",
+    qixiDesc: "星河鹊桥 · 繁星",
+    duanwu: "端午",
+    duanwuDesc: "青竹粽香 · 艾草",
+  },
+
   login: {
     title: "登录",
     usernameHint: "用户名",

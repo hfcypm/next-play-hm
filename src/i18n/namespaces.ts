@@ -32,7 +32,7 @@ export const ROUTE_NAMESPACES: Readonly<Record<string, readonly MessageNamespace
   "/register": ["register"],
   "/article/web": ["webDetail"],
   "/tree": ["system"],
-  "/mine": ["mine", "theme", "language"],
+  "/mine": ["mine", "theme", "language", "skins"],
   "/official": ["official"],
   "/system": ["system"],
 };

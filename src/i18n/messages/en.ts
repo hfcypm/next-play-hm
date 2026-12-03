@@ -72,6 +72,25 @@ export default {
     changedToast: "Language switched",
   },
 
+  skins: {
+    title: "Holiday Skins",
+    subtitle: "Tap to apply everywhere",
+    none: "Classic",
+    noneDesc: "Default PlayHM palette",
+    springFestival: "Spring Festival",
+    springFestivalDesc: "Crimson & gold · lanterns",
+    christmas: "Christmas",
+    christmasDesc: "Pine green night · lights & snow",
+    halloween: "Halloween",
+    halloweenDesc: "Pumpkin night · bats & moon",
+    midAutumn: "Mid-Autumn",
+    midAutumnDesc: "Moonlight · sky lanterns",
+    qixi: "Qixi",
+    qixiDesc: "Starry bridge · magpie sky",
+    duanwu: "Dragon Boat",
+    duanwuDesc: "Bamboo green · zongzi",
+  },
+
   login: {
     title: "Sign In",
     usernameHint: "Username",
