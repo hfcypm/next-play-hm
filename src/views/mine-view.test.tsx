@@ -85,6 +85,16 @@ describe("MineView 登录态", () => {
     expect(screen.queryByTestId("user-card-skeleton")).toBeNull();
   });
 
+  it("去登录按钮：手机端整宽，宽屏收成胶囊（不被拉成横贯整卡的长条）", async () => {
+    apiWanGet.mockResolvedValue({ errorCode: -1001, errorMsg: "请先登录", data: null });
+    renderMine();
+    const button = await screen.findByRole("button", { name: messages.mine.goLogin });
+    // 布局契约（Tailwind 类名即规格）：w-full 只在手机端生效，sm 起按内容宽度 + 最小宽度
+    expect(button.className).toContain("w-full");
+    expect(button.className).toContain("sm:w-auto");
+    expect(button.className).toContain("sm:min-w-40");
+  });
+
   it("已登录：显示昵称与积分 / 等级 / 排名，以及退出入口", async () => {
     apiWanGet.mockResolvedValue(userInfo);
     renderMine();

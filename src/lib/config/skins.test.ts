@@ -226,3 +226,19 @@ describe("皮肤契约：文案", () => {
     }
   });
 });
+
+describe("皮肤契约：装饰层", () => {
+  // 回归：粒子层曾经是 z-index:30（画在内容之上），蝙蝠 / 灯笼会压住「我的」页登录卡的文字与按钮
+  it.each([".skin-decor--bg", ".skin-decor--fg"])(
+    "%s 画在页面内容之下（z-index 为负）",
+    (selector) => {
+      expect(Number(block(selector)["z-index"])).toBeLessThan(0);
+    },
+  );
+
+  it("装饰层不拦截点击、不参与选中", () => {
+    const decls = block(".skin-decor");
+    expect(decls["pointer-events"]).toBe("none");
+    expect(decls["user-select"]).toBe("none");
+  });
+});

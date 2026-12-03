@@ -95,7 +95,8 @@ export function MineView({ languageMode }: { languageMode: LanguageMode }) {
             </div>
             <Button
               onClick={() => router.push("/login")}
-              className="mt-4 h-10.5 w-full rounded-full bg-pal-accent text-white hover:bg-pal-accent/90"
+              // 手机端整宽（对应原版）；宽屏不再被拉成横贯整张卡片的长条
+              className="mt-4 h-10.5 w-full rounded-full bg-pal-accent text-white hover:bg-pal-accent/90 sm:w-auto sm:min-w-40 sm:px-8"
             >
               {t("mine.goLogin")}
             </Button>
@@ -110,7 +111,12 @@ export function MineView({ languageMode }: { languageMode: LanguageMode }) {
             <p className="min-w-0 flex-1 text-xs text-pal-text-secondary">
               {friendlyWanError(userQuery.error, (key) => t(key))}
             </p>
-            <Button variant="ghost" size="sm" onClick={() => void userQuery.refetch()}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => void userQuery.refetch()}
+              className="shrink-0 text-pal-accent hover:text-pal-accent"
+            >
               {t("common.retry")}
             </Button>
           </div>
@@ -171,9 +177,17 @@ export function MineView({ languageMode }: { languageMode: LanguageMode }) {
 function UserCardError({ message, onRetry }: { message: string; onRetry: () => void }) {
   const t = useTranslations();
   return (
-    <div role="alert" className="flex flex-col items-center gap-3 py-2 text-center">
+    // 手机端居中堆叠；宽屏改成「左信息 + 右按钮」一行，避免大片空白里孤零零一个小按钮
+    <div
+      role="alert"
+      className="flex flex-col items-center gap-3 py-2 text-center sm:flex-row sm:justify-between sm:gap-4 sm:text-left"
+    >
       <p className="text-sm text-pal-text-secondary">{message}</p>
-      <Button variant="outline" size="sm" onClick={onRetry} className="rounded-full">
+      <Button
+        variant="outline"
+        onClick={onRetry}
+        className="h-9 shrink-0 rounded-full px-5 text-pal-accent hover:bg-pal-muted hover:text-pal-accent"
+      >
         {t("common.retry")}
       </Button>
     </div>
