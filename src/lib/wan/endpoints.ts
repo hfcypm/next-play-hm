@@ -1,0 +1,38 @@
+/*
+ * wanandroid 端点注册表：服务端仓库与浏览器 hooks 共用的唯一路径来源。
+ * 以前端点字符串散落在 wan-queries.ts / tree-detail-view.tsx / repositories/* 三处，
+ * 改路径要同步三份；现在只改这里。
+ */
+
+/** 文章流分页大小（原 App 接口 20/页 + 缓冲器，Web 版直接 page_size=30） */
+export const ARTICLE_PAGE_SIZE = 30;
+export const PROJECT_PAGE_SIZE = 30;
+export const WX_PAGE_SIZE = 30;
+export const TREE_PAGE_SIZE = 30;
+
+export const wanEndpoints = {
+  /** 首页文章流：page 从 0 起 */
+  articleList: (page: number) => `/article/list/${page}/json?page_size=${ARTICLE_PAGE_SIZE}`,
+  /** 体系二级目录文章：cid + page（从 0 起） */
+  treeArticles: (cid: number, page: number) =>
+    `/article/list/${page}/json?cid=${cid}&page_size=${TREE_PAGE_SIZE}`,
+  /** 轮播图（一次全量） */
+  banners: () => "/banner/json",
+  /** 项目分类（一次全量） */
+  projectTabs: () => "/project/tree/json",
+  /** 项目列表：page 从 1 起 */
+  projectList: (cid: number, page: number) =>
+    `/project/list/${page}/json?cid=${cid}&page_size=${PROJECT_PAGE_SIZE}`,
+  /** 公众号分类（一次全量） */
+  wxChapters: () => "/wxarticle/chapters/json",
+  /** 公众号文章：page 从 1 起 */
+  wxArticleList: (id: number, page: number) =>
+    `/wxarticle/list/${id}/${page}/json?page_size=${WX_PAGE_SIZE}`,
+  /** 体系树（一级分类 + 内嵌二级，一次全量） */
+  tree: () => "/tree/json",
+  /** 登录用户信息（-1001 = 未登录） */
+  userInfo: () => "/user/lg/userinfo/json",
+  login: () => "/user/login",
+  register: () => "/user/register",
+  logout: () => "/user/logout/json",
+} as const;

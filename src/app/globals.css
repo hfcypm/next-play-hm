@@ -197,9 +197,8 @@
 
   /* —— 中文字体栈兜底（Geist 不含 CJK）—— */
   --font-sans:
-    var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
-    "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", "Noto Sans SC",
-    sans-serif;
+    var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "PingFang SC",
+    "HarmonyOS Sans SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
 }
 
 /* 全局背景：180° 三段渐变，fixed 避免滚动时重复 */
@@ -217,6 +216,14 @@ body {
  * 阅读模式隐藏原生滚动条：滚动源由 ScrollBarIndicator 自绘接管，
  * 否则会出现「系统一条 + 自绘一条」的重复。class 由文章详情页按需挂载/卸载。
  */
+/*
+ * 关闭浏览器原生下拉刷新 / 橡皮筋回弹：移动端由自绘 PullRefresh 接管，
+ * 否则会出现「原生刷新 + 自绘指示器」双重触发。
+ */
+html {
+  overscroll-behavior: none;
+}
+
 html.hide-native-scrollbar {
   scrollbar-width: none;
 }

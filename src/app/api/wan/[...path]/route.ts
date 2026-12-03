@@ -1,130 +1,217 @@
+import { revalidateTag } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
-import { applyUpstreamCookies, WAN_AUTH_COOKIE } from "@/lib/api/session";
+import { resolveSessionUpdate, WAN_AUTH_COOKIE, WAN_AUTH_MAX_AGE_SECONDS } from "@/lib/api/session";
 import { env } from "@/lib/config/env";
-import { WanError } from "@/lib/wan/error";
+import { BodyTooLargeError, readStreamTextWithCap } from "@/lib/http/read-body";
+import { logger } from "@/lib/observability/logger";
+import { checkRateLimit, clientIp } from "@/lib/observability/rate-limit";
+import { wanFetch, wanPublicPathTag } from "@/lib/wan/client";
+import { WAN_ERROR_KIND, WanError } from "@/lib/wan/error";
+import { classifyUpstreamPath } from "@/lib/wan/upstream-policy";
 
 /*
- * wanandroid 代理：/api/wan/<upstream-path>
+ * wanandroid 代理：/api/wan/<upstream-path> —— 浏览器侧唯一的数据入口。
  * 复刻鸿蒙 CookieInterceptor 的会话语义：
- * 1. 读取 HttpOnly wan_auth cookie → 作为 Cookie 头转发上游
+ * 1. 读取 HttpOnly wan_auth cookie → 作为 Cookie 头转发上游（仅用户态请求）
  * 2. 收集上游 set-cookie → mergeCookies 合并（空值=删除语义）
- * 3. 合并结果回写 wan_auth（HttpOnly；生产环境带 secure），jar 为空则清除
+ * 3. 仅在 jar 真的变化时回写 wan_auth（HttpOnly；生产环境带 secure），见 session.ts
  * 4. 上游 JSON 与业务码原样透传；传输类错误转为结构化 wanError 响应体
  * 5. 上游路径白名单：只放行业务域前缀，防止开放代理被滥用
  *
- * 表单参数（登录/注册）与 JSON body 均直接透传。
+ * 缓存分层（Route Handler 不受页面段 force-dynamic 覆盖，缓存在此层真正生效）：
+ * - 公共内容域 GET（article/banner/tree/project/wxarticle）与登录态解耦：不转发 cookie、
+ *   不触碰会话、走 Next 数据缓存（仅 200 会被存）+ 按路径 tag
+ * - user 域与所有写请求：恒 no-store 且转发 cookie（会话不可缓存）
+ *
+ * 表单参数（登录/注册）与 JSON body 均直接透传（有体积上限）。
  */
 
 export const runtime = "nodejs";
-// 注意：不要加 dynamic = "force-dynamic"——该段配置会把 route.js 内部的每个
-// fetch 强制覆盖为 no-store（Next 16 文档），公共 GET 的数据缓存会被废掉。
-// Handler 读取了 request（cookies/URL），Next 15+ 默认即为动态响应，无需标注。
-
-/** 业务域前缀白名单（对应鸿蒙侧实际调用的全部接口域） */
-const ALLOWED_UPSTREAM_PREFIXES = [
-  "article",
-  "banner",
-  "tree",
-  "project",
-  "user",
-  "wxarticle",
-] as const;
+/** 函数时限必须大于「读超时 × 重试 + 退避」的总预算（env.WAN_TOTAL_TIMEOUT_MS = 20s） */
+export const maxDuration = 30;
 
 interface WanErrorBody {
   wanError: { kind: string; code: number; message: string };
 }
 
-function errorResponse(error: WanError): NextResponse<WanErrorBody> {
+function errorResponse(
+  error: WanError,
+  requestId: string,
+  init?: { status?: number; headers?: Record<string, string> },
+): NextResponse<WanErrorBody> {
   return NextResponse.json(
     { wanError: { kind: error.kind, code: error.code, message: error.message } },
-    { status: 200 }, // 业务/传输错误统一 200，由响应体区分，客户端据此还原 WanError
+    {
+      status: init?.status ?? 200, // 业务/传输错误默认统一 200，由响应体区分
+      headers: {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "private, no-store",
+        "x-request-id": requestId,
+        ...init?.headers,
+      },
+    },
   );
 }
 
+function isJson(text: string): boolean {
+  try {
+    JSON.parse(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function handle(request: NextRequest): Promise<NextResponse> {
+  const started = Date.now();
+  const requestId = request.headers.get("x-request-id") ?? crypto.randomUUID();
   const { pathname, search } = request.nextUrl;
   // /api/wan 之后的部分即上游路径（含查询串透传）
   const upstreamPath = (pathname.replace(/^\/api\/wan/, "") || "/") + search;
+  const {
+    segment: firstSegment,
+    allowed,
+    session: isUserState,
+  } = classifyUpstreamPath(upstreamPath);
+  const logPath = upstreamPath.split("?")[0] ?? upstreamPath;
 
-  // 白名单校验：首个路径段必须在业务域内
-  const firstSegment = upstreamPath.replace(/^\//, "").split("/")[0] ?? "";
-  if (
-    !ALLOWED_UPSTREAM_PREFIXES.includes(firstSegment as (typeof ALLOWED_UPSTREAM_PREFIXES)[number])
-  ) {
-    return NextResponse.json(
-      {
-        wanError: {
-          kind: "client",
-          code: 403,
-          message: `blocked upstream path: /${firstSegment}`,
-        },
-      },
-      { status: 200 },
+  // 白名单校验：首个路径段必须在业务域内（策略与端点注册表的契约由 upstream-policy 测试保证）
+  if (!allowed) {
+    logger.warn("wan.proxy.blocked", { requestId, method: request.method, path: logPath });
+    return errorResponse(
+      new WanError(WAN_ERROR_KIND.CLIENT, 403, `blocked upstream path: /${firstSegment}`),
+      requestId,
     );
   }
 
-  const authCookie = request.cookies.get(WAN_AUTH_COOKIE)?.value;
+  // 限流（尽力而为，单实例）：拿不到 IP 时放行
+  const ip = clientIp(request.headers);
+  if (ip !== null) {
+    const limit = await checkRateLimit(
+      `wan:${ip}`,
+      env.RATE_LIMIT_MAX_REQUESTS,
+      env.RATE_LIMIT_WINDOW_MS,
+    );
+    if (!limit.allowed) {
+      logger.warn("wan.proxy.ratelimited", { requestId, method: request.method, path: logPath });
+      return errorResponse(
+        new WanError(WAN_ERROR_KIND.CLIENT, 429, "请求过于频繁，请稍后再试"),
+        requestId,
+        {
+          status: 429,
+          headers: { "retry-after": String(limit.retryAfterSeconds) },
+        },
+      );
+    }
+  }
 
-  let upstreamBody: string | undefined;
+  const isGet = request.method === "GET";
+  const isPublicRead = isGet && !isUserState;
+  // 公共内容读请求与登录态彻底解耦：不读、不写、不续期 wan_auth
+  const authCookie = isPublicRead ? undefined : request.cookies.get(WAN_AUTH_COOKIE)?.value;
+
+  // 请求体：表单 / JSON 原样透传，带体积上限（流式累计，超限即中止）
   const contentType = request.headers.get("content-type") ?? "";
-  if (contentType.includes("application/x-www-form-urlencoded")) {
-    upstreamBody = await request.text();
-  } else if (contentType.includes("application/json")) {
-    upstreamBody = await request.text();
+  let upstreamBody: string | undefined;
+  if (!isGet && contentType !== "") {
+    const declared = Number(request.headers.get("content-length"));
+    if (Number.isFinite(declared) && declared > env.WAN_MAX_BODY_BYTES) {
+      return errorResponse(new WanError(WAN_ERROR_KIND.CLIENT, 413, "请求体过大"), requestId);
+    }
+    try {
+      upstreamBody = await readStreamTextWithCap(request.body, env.WAN_MAX_BODY_BYTES);
+    } catch (error) {
+      if (error instanceof BodyTooLargeError) {
+        return errorResponse(new WanError(WAN_ERROR_KIND.CLIENT, 413, "请求体过大"), requestId);
+      }
+      throw error;
+    }
   }
 
-  const headers: Record<string, string> = {};
-  // cookie 注入点收敛到下方缓存分层逻辑：公共内容域不转发（缓存与登录态解耦），user 域转发
-  if (contentType && upstreamBody !== undefined) {
-    headers["content-type"] = contentType;
-  }
+  const tag = wanPublicPathTag(upstreamPath);
 
   try {
-    // 缓存分层：Route Handler 不受页面段 force-dynamic 覆盖，缓存在此层真正生效。
-    // - 公共内容域（article/banner/tree/project/wxarticle）的 GET 与登录态解耦：
-    //   不转发 cookie、走 120s 数据缓存——否则登录用户的浏览器每次自动携带
-    //   wan_auth，所有列表请求都会被判为用户态而恒回源（切页必跨境回源）
-    // - user 域（登录/积分/登出）与写请求：恒 no-store 且转发 cookie（会话不可缓存）
-    const isGet = request.method === "GET";
-    const isUserState = firstSegment === "user";
-    const cacheOptions =
-      isGet && !isUserState ? { next: { revalidate: 120 } } : ({ cache: "no-store" } as const);
-    if (authCookie && isUserState) {
-      headers["cookie"] = authCookie;
+    const upstream = await wanFetch(upstreamPath, {
+      method: isGet ? "GET" : "POST",
+      cookie: authCookie,
+      rawBody: upstreamBody,
+      contentType: upstreamBody === undefined ? undefined : contentType,
+      cache: isPublicRead ? "public" : "no-store",
+      tag: isPublicRead ? tag : undefined,
+      signal: request.signal,
+      requestId,
+    });
+
+    // 上游非 2xx：转结构化错误（fetch 数据缓存只存 200，不会被污染）
+    if (!upstream.ok) {
+      return errorResponse(WanError.fromStatus(upstream.status), requestId);
     }
-    const response = await fetch(new URL(upstreamPath, env.WAN_BASE_URL), {
-      method: request.method,
-      headers,
-      body: upstreamBody,
-      ...cacheOptions,
-      signal: AbortSignal.timeout(env.WAN_READ_TIMEOUT_MS),
-    });
 
-    const setCookies =
-      typeof response.headers.getSetCookie === "function" ? response.headers.getSetCookie() : [];
+    // 上游 200 但不是 JSON（典型：WAF 拦截页 / 网关错误页）：立即驱逐该路径缓存，
+    // 避免拦截页被当成正常数据共享 120s；下次请求重新回源
+    if (!isJson(upstream.text)) {
+      if (isPublicRead) {
+        revalidateTag(tag, { expire: 0 });
+      }
+      logger.warn("wan.proxy.non_json", {
+        requestId,
+        path: logPath,
+        upstreamStatus: upstream.status,
+        contentType: upstream.contentType,
+      });
+      return errorResponse(WanError.parse("上游返回的不是 JSON"), requestId);
+    }
 
-    const text = await response.text();
+    // cookie 会话推进：仅用户态请求，且仅在 jar 真的变化时回写
+    const update = isPublicRead
+      ? { action: "none" as const }
+      : resolveSessionUpdate(authCookie, upstream.setCookies);
 
-    // cookie 会话推进：合并上游 set-cookie 并回写 HttpOnly cookie
-    const merged = applyUpstreamCookies(authCookie, setCookies);
-    const nextResponse = new NextResponse(text, {
+    const nextResponse = new NextResponse(upstream.text, {
       status: 200,
-      headers: { "content-type": "application/json; charset=utf-8" },
+      headers: {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "private, no-store",
+        "x-request-id": requestId,
+      },
     });
-    if (merged === null) {
+    if (update.action === "delete") {
       nextResponse.cookies.delete(WAN_AUTH_COOKIE);
-    } else {
-      nextResponse.cookies.set(WAN_AUTH_COOKIE, merged, {
+    } else if (update.action === "set") {
+      nextResponse.cookies.set(WAN_AUTH_COOKIE, update.value, {
         httpOnly: true,
         sameSite: "lax",
         secure: process.env.NODE_ENV === "production",
         path: "/",
-        maxAge: 60 * 60 * 24 * 30,
+        maxAge: WAN_AUTH_MAX_AGE_SECONDS,
       });
     }
+
+    logger.info("wan.proxy", {
+      requestId,
+      method: request.method,
+      segment: firstSegment,
+      path: logPath,
+      upstreamStatus: upstream.status,
+      attempts: upstream.attempts,
+      upstreamMs: upstream.costMs,
+      totalMs: Date.now() - started,
+      cache: isPublicRead ? "public" : "no-store",
+      session: update.action,
+    });
     return nextResponse;
   } catch (error) {
-    return errorResponse(WanError.from(error));
+    const wan = WanError.from(error);
+    logger.warn("wan.proxy.error", {
+      requestId,
+      method: request.method,
+      segment: firstSegment,
+      path: logPath,
+      kind: wan.kind,
+      message: wan.message,
+      totalMs: Date.now() - started,
+    });
+    return errorResponse(wan, requestId);
   }
 }
 

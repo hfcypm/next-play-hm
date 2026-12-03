@@ -18,18 +18,21 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { GlassCard } from "@/components/wan/glass-card";
 import { PageTitle } from "@/components/wan/page-title";
 import { TabMineIcon } from "@/components/icons/hm-icons";
 import { useLogout, useUser } from "@/hooks/wan-queries";
 import { setAppLanguage } from "@/app/actions/settings";
 import { APP_LOCALES, type LanguageMode } from "@/i18n/config";
+import { friendlyWanError } from "@/lib/wan/error-message";
 import { userDisplayName } from "@/lib/wan/models";
 import { cn } from "@/lib/utils";
 
 /*
  * 我的页视图（对应鸿蒙 Mine）：用户卡 + 设置卡（语言/主题）+ 退出登录。
- * - 登录态由 useUser() 订阅（对应 AppStorage wanLogged/wanUser 全局发布）
+ * - 登录态由 useUser() 订阅（对应 AppStorage wanLogged/wanUser 全局发布）；
+ *   加载中显示骨架、失败显示可重试的错误条 —— 不再把「加载中 / 失败」都画成「未登录」
  * - 主题三态经 next-themes（对应 ThemeManager.setMode，即时生效）
  * - 语言三态经 Server Action 写 cookie + router.refresh（对应语言菜单，Web 即时生效）
  * - 退出经 AlertDialog 二次确认（对应 AlertDialog「确定退出当前账号？」）
@@ -53,7 +56,9 @@ export function MineView({ languageMode }: { languageMode: LanguageMode }) {
 
       {/* 用户卡：已登录头像+昵称+统计；未登录占位+去登录（对应原版两态） */}
       <GlassCard variant="lg" className="mx-4 mt-4 p-4.5">
-        {user ? (
+        {userQuery.isPending ? (
+          <UserCardSkeleton />
+        ) : user ? (
           <>
             <div className="flex items-center gap-4">
               <AvatarCircle letter={displayName.charAt(0).toUpperCase()} />
@@ -68,6 +73,13 @@ export function MineView({ languageMode }: { languageMode: LanguageMode }) {
               <StatCell label={t("mine.statRank")} value={String(user.rank)} />
             </div>
           </>
+        ) : userQuery.isError ? (
+          // 没有任何缓存数据时的失败：只显示「加载失败 + 重试」，不能画成「未登录」——
+          // 网络超时并不等于登录态失效，误导用户去重新登录是错的
+          <UserCardError
+            message={friendlyWanError(userQuery.error, (key) => t(key))}
+            onRetry={() => void userQuery.refetch()}
+          />
         ) : (
           <>
             <div className="flex items-center gap-4">
@@ -87,6 +99,20 @@ export function MineView({ languageMode }: { languageMode: LanguageMode }) {
             </Button>
           </>
         )}
+        {/* 已有旧数据时的失败（刷新失败）：保留用户信息，下方加一条可重试的提示 */}
+        {userQuery.isError && user ? (
+          <div
+            role="alert"
+            className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-pal-muted px-3 py-2"
+          >
+            <p className="min-w-0 flex-1 text-xs text-pal-text-secondary">
+              {friendlyWanError(userQuery.error, (key) => t(key))}
+            </p>
+            <Button variant="ghost" size="sm" onClick={() => void userQuery.refetch()}>
+              {t("common.retry")}
+            </Button>
+          </div>
+        ) : null}
       </GlassCard>
 
       {/* 设置卡：语言 / 主题 两行，行点击弹磨砂菜单 */}
@@ -136,10 +162,43 @@ export function MineView({ languageMode }: { languageMode: LanguageMode }) {
 
 // —— 内部组件 ——
 
+/** 用户卡失败态：登录态查询失败且无缓存数据时展示（与「未登录」严格区分） */
+function UserCardError({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const t = useTranslations();
+  return (
+    <div role="alert" className="flex flex-col items-center gap-3 py-2 text-center">
+      <p className="text-sm text-pal-text-secondary">{message}</p>
+      <Button variant="outline" size="sm" onClick={onRetry} className="rounded-full">
+        {t("common.retry")}
+      </Button>
+    </div>
+  );
+}
+
 function AvatarCircle({ letter }: { letter: string }) {
   return (
     <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-pal-accent">
       <span className="text-2xl font-medium text-white">{letter}</span>
+    </div>
+  );
+}
+
+/** 用户卡骨架：登录态查询在途时占位，避免已登录用户先看到「未登录」再闪回 */
+function UserCardSkeleton() {
+  return (
+    <div aria-hidden data-testid="user-card-skeleton">
+      <div className="flex items-center gap-4">
+        <Skeleton className="h-14 w-14 shrink-0 rounded-full" />
+        <div className="space-y-2">
+          <Skeleton className="h-5 w-28 rounded-md" />
+          <Skeleton className="h-3 w-20 rounded-md" />
+        </div>
+      </div>
+      <div className="mt-4 grid grid-cols-3 gap-2">
+        <Skeleton className="h-11 rounded-lg" />
+        <Skeleton className="h-11 rounded-lg" />
+        <Skeleton className="h-11 rounded-lg" />
+      </div>
     </div>
   );
 }

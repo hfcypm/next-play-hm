@@ -13,10 +13,9 @@ import { PullRefresh } from "@/components/wan/pull-refresh";
 import { EmptyState, ErrorState } from "@/components/wan/states";
 import { useScrollEnd } from "@/hooks/use-scroll-end";
 import { apiWanData } from "@/lib/wan/api-client";
-import { toArticle, ARTICLE_PAGE_SIZE } from "@/lib/wan/repositories/article";
-import {
-  articlePageDtoSchema,
-} from "@/lib/wan/types";
+import { wanEndpoints } from "@/lib/wan/endpoints";
+import { toArticle } from "@/lib/wan/mappers/article";
+import { articlePageDtoSchema } from "@/lib/wan/types";
 import type { Article, TreeChapter } from "@/lib/wan/models";
 import type { PageData } from "@/hooks/wan-queries";
 
@@ -40,25 +39,23 @@ export function TreeDetailView({
   // 选中二级目录派生态：未选/失效自动落回第一个（对应 bindCid）
   const [rawSelectedCid, setRawSelectedCid] = useState<number | null>(null);
   const selectedCid =
-    rawSelectedCid !== null &&
-    chapter.sections.some((section) => section.id === rawSelectedCid)
+    rawSelectedCid !== null && chapter.sections.some((section) => section.id === rawSelectedCid)
       ? rawSelectedCid
       : (chapter.sections[0]?.id ?? null);
 
   const articlesQuery = useInfiniteQuery({
     queryKey: ["wan", "tree-articles", selectedCid],
-    queryFn: async ({ pageParam }) => {
+    queryFn: async ({ pageParam, signal }) => {
       const dto = await apiWanData(
         articlePageDtoSchema,
-        `/article/list/${pageParam}/json?cid=${selectedCid}&page_size=${ARTICLE_PAGE_SIZE}`
+        wanEndpoints.treeArticles(selectedCid as number, pageParam),
+        { signal },
       );
       return { items: dto.datas.map(toArticle), over: dto.over };
     },
     initialPageParam: 0,
     getNextPageParam: (last, _all, lastPageParam) =>
-      last !== undefined && !last.over && last.items.length > 0
-        ? lastPageParam + 1
-        : undefined,
+      last !== undefined && !last.over && last.items.length > 0 ? lastPageParam + 1 : undefined,
     enabled: selectedCid !== null,
     initialData:
       initialArticles !== undefined && selectedCid === chapter.sections[0]?.id
@@ -72,7 +69,7 @@ export function TreeDetailView({
 
   const loadMoreRef = useScrollEnd(
     () => void articlesQuery.fetchNextPage(),
-    articlesQuery.hasNextPage && !articlesQuery.isFetchingNextPage
+    articlesQuery.hasNextPage && !articlesQuery.isFetchingNextPage,
   );
 
   const openWebDetail = (article: Article) => {
@@ -86,9 +83,7 @@ export function TreeDetailView({
   } else if (selectedCid !== null && articlesQuery.isPending) {
     content = <CenterLoading />;
   } else if (articlesQuery.isError && articles.length === 0) {
-    content = (
-      <ErrorState error={articlesQuery.error} onRetry={() => articlesQuery.refetch()} />
-    );
+    content = <ErrorState error={articlesQuery.error} onRetry={() => articlesQuery.refetch()} />;
   } else if (articles.length === 0) {
     content = <EmptyState />;
   } else {
