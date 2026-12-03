@@ -58,7 +58,7 @@ jobs:
 
 要点：
 
-- **`verify` job 串行七步**：任何一步失败，整个 CI 标红，后续步骤不再执行。
+- **`verify` job 串行执行**：任何一步失败，整个 CI 标红，后续步骤不再执行。
 - **`npm ci` 而非 `npm install`**：完全按 lockfile 还原依赖，保证 CI 环境与 lockfile 一致；lockfile 与 `package.json` 不同步时会直接报错。
 - **Node 版本**：CI 固定 22，与 `.nvmrc` 和 `package.json` 的 `engines.node`（`>=22`）一致 —— CI 与本地的版本差异是「本地过了 CI 挂」的最常见嫌疑。
 - **`npm run test:coverage`**：`vitest run --coverage`，跑一遍即退出；覆盖率按目录设门槛（`vitest.config.mts`），核心链路（代理 / 会话 / 请求内核 / 净化 / URL 策略 / 限流 / CSP / hooks）掉覆盖即失败。
