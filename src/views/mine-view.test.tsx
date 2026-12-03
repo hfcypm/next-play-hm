@@ -22,8 +22,11 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next-themes", () => ({ useTheme: () => ({ theme: "system", setTheme: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-vi.mock("@/app/actions/settings", () => ({ setAppLanguage: vi.fn(async () => undefined) }));
+vi.mock("@/app/actions/settings", () => ({
+  setAppLanguage: vi.fn(async () => undefined),
+}));
 
+const { SkinProvider } = await import("@/components/skin/skin-provider");
 const { MineView } = await import("./mine-view");
 
 const userInfo = {
@@ -47,7 +50,9 @@ function renderMine() {
   return render(
     <NextIntlClientProvider locale="zh" messages={messages}>
       <QueryClientProvider client={queryClient}>
-        <MineView languageMode="system" />
+        <SkinProvider initialSkin="none">
+          <MineView languageMode="system" />
+        </SkinProvider>
       </QueryClientProvider>
     </NextIntlClientProvider>,
   );
@@ -56,6 +61,7 @@ function renderMine() {
 beforeEach(() => {
   apiWanGet.mockReset();
   apiWan.mockReset();
+  document.cookie = "app_skin=; Max-Age=0; path=/";
 });
 
 afterEach(() => {
@@ -103,5 +109,15 @@ describe("MineView 登录态", () => {
     fireEvent.click(screen.getByText(messages.common.retry));
     await waitFor(() => expect(screen.getByText("Wendell")).toBeTruthy());
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("皮肤选择器：列出全部皮肤，默认选中当前皮肤", () => {
+    apiWanGet.mockReturnValue(new Promise(() => undefined));
+    renderMine();
+    expect(screen.getByText(messages.skins.title)).toBeTruthy();
+    expect(screen.getByText(messages.skins.springFestival)).toBeTruthy();
+    expect(screen.getByText(messages.skins.duanwu)).toBeTruthy();
+    const active = screen.getByRole("button", { pressed: true });
+    expect(active).toBe(screen.getByText(messages.skins.none).closest("button"));
   });
 });

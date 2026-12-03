@@ -15,7 +15,7 @@ export default async function MinePage() {
   const store = await cookies();
   const mode = store.get(LOCALE_COOKIE)?.value ?? "system";
   return (
-    <RouteIntlProvider namespaces={["mine", "theme", "language"]}>
+    <RouteIntlProvider namespaces={["mine", "theme", "language", "skins"]}>
       <MineView languageMode={isLanguageMode(mode) ? mode : "system"} />
     </RouteIntlProvider>
   );

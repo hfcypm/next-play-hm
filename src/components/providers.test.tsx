@@ -40,4 +40,17 @@ describe("Providers", () => {
     render(<Providers>内容</Providers>);
     expect(themeProvider.mock.calls[0]?.[0].nonce).toBeUndefined();
   });
+
+  it("皮肤装饰层跟随 skin：原版不渲染，圣诞渲染彩灯", () => {
+    document.cookie = "app_skin=; Max-Age=0; path=/";
+    const none = render(<Providers skin="none">内容</Providers>);
+    expect(none.container.querySelector(".skin-decor")).toBeNull();
+    cleanup();
+
+    // 真实场景：服务端读到的 cookie 与传入的 skin 一致
+    document.cookie = "app_skin=christmas; path=/";
+    const christmas = render(<Providers skin="christmas">内容</Providers>);
+    expect(christmas.container.querySelector(".skin-bulb")).not.toBeNull();
+    document.cookie = "app_skin=; Max-Age=0; path=/";
+  });
 });
