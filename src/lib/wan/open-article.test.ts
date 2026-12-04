@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { linkHostname, webDetailHref } from "./open-article";
+import { linkHostname, normalizeHttpLink, webDetailHref } from "./open-article";
 
 /*
  * 文章详情跳转回归：url / title 走查询参数（中文标题必须正确编码），
@@ -26,5 +26,26 @@ describe("linkHostname", () => {
     expect(linkHostname("http://a.b:8080/x")).toBe("a.b");
     expect(linkHostname("not a url")).toBe("");
     expect(linkHostname("")).toBe("");
+  });
+});
+
+describe("normalizeHttpLink", () => {
+  it("http(s) 链接：去首尾空白并经 URL 解析器规范化", () => {
+    expect(normalizeHttpLink("  https://juejin.cn/post/1  ")).toBe("https://juejin.cn/post/1");
+    expect(normalizeHttpLink("http://a.com")).toBe("http://a.com/");
+    expect(normalizeHttpLink("https://a.com/x?y=1#z")).toBe("https://a.com/x?y=1#z");
+  });
+
+  it("空串 / 相对路径 / 非 http(s) / 坏 URL → null", () => {
+    for (const value of [
+      "",
+      "   ",
+      "/relative",
+      "not a url",
+      "javascript:alert(1)",
+      "ftp://a.com",
+    ]) {
+      expect(normalizeHttpLink(value), value).toBeNull();
+    }
   });
 });

@@ -5,6 +5,8 @@ import {
   bannerListSchema,
   coinInfoDtoSchema,
   coinPageDtoSchema,
+  coinRankPageDtoSchema,
+  collectPageDtoSchema,
   mySharePageDtoSchema,
   projectDtoSchema,
   treeDtoSchema,
@@ -142,6 +144,65 @@ describe("「我的」页 DTO", () => {
 
   it("我的分享：缺 shareArticles → 拒绝", () => {
     expect(mySharePageDtoSchema.safeParse({ coinInfo: {} }).success).toBe(false);
+  });
+
+  it("我的收藏：比普通文章多 originId（宽松兜底 0，映射层再归一为 -1）", () => {
+    const parsed = collectPageDtoSchema.parse({
+      over: true,
+      datas: [
+        { id: 1, title: "t", link: "l", originId: 2333 },
+        { id: 2, title: "t", link: "l" },
+      ],
+    });
+    expect(parsed.datas.map((item) => item.originId)).toEqual([2333, 0]);
+    expect(collectPageDtoSchema.safeParse({ datas: null }).success).toBe(false);
+  });
+
+  it("积分排行榜：rank 可能是字符串数字，统一转成数字；其余字段宽松", () => {
+    const parsed = coinRankPageDtoSchema.parse({
+      over: false,
+      total: 2,
+      datas: [
+        {
+          userId: 2,
+          username: "hongyang",
+          rank: "1",
+          coinCount: 4488,
+          level: 45,
+          nickname: "鸿洋",
+        },
+        { userId: 3 },
+      ],
+    });
+    expect(parsed.datas[0]).toEqual({
+      userId: 2,
+      username: "hongyang",
+      rank: 1,
+      coinCount: 4488,
+      level: 45,
+      nickname: "鸿洋",
+    });
+    expect(parsed.datas[1]).toEqual({
+      userId: 3,
+      username: "",
+      rank: 0,
+      coinCount: 0,
+      level: 0,
+      nickname: "",
+    });
+    expect(coinRankPageDtoSchema.safeParse({ datas: null }).success).toBe(false);
+  });
+
+  it("宽松数字：纯数字字符串转数字；非数字字符串 / null 回落 0", () => {
+    expect(coinInfoDtoSchema.parse({ rank: "3", coinCount: "12.5" })).toMatchObject({
+      rank: 3,
+      coinCount: 12.5,
+    });
+    expect(coinInfoDtoSchema.parse({ rank: "第三名", coinCount: null, level: "" })).toMatchObject({
+      rank: 0,
+      coinCount: 0,
+      level: 0,
+    });
   });
 });
 

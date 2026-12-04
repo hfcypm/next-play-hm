@@ -27,8 +27,19 @@ export const WAN_ERROR_SUCCESS = 0;
 
 /** 宽松字符串：null/缺失/类型不符一律回落 ""（对应鸿蒙 DTO 可空字段的兜底） */
 const looseString = z.string().catch("");
-/** 宽松数字：null/缺失/类型不符一律回落 0 */
-const looseNumber = z.number().catch(0);
+/**
+ * 宽松数字：数字原样；纯数字字符串转成数字（上游偶尔把 rank 下发成 "3"）；
+ * 其余（null / 缺失 / 类型不符）一律回落 0
+ */
+const looseNumber = z
+  .union([
+    z.number(),
+    z
+      .string()
+      .regex(/^-?\d+(\.\d+)?$/)
+      .transform(Number),
+  ])
+  .catch(0);
 
 /** /article/list/{page}/json 单条文章 */
 export const articleDtoSchema = z.object({
@@ -171,6 +182,41 @@ export const mySharePageDtoSchema = z.object({
   shareArticles: articlePageDtoSchema,
 });
 export type MySharePageDto = z.infer<typeof mySharePageDtoSchema>;
+
+/**
+ * 我的收藏条目（/lg/collect/list/{page}/json）：比普通文章多 originId ——
+ * 取消收藏时要和收藏记录 id 一起提交；主动录入的收藏没有原文章，上游给 -1 或干脆不给。
+ */
+export const collectArticleDtoSchema = articleDtoSchema.extend({
+  originId: looseNumber,
+});
+export type CollectArticleDto = z.infer<typeof collectArticleDtoSchema>;
+
+export const collectPageDtoSchema = articlePageDtoSchema.extend({
+  datas: z.array(collectArticleDtoSchema),
+});
+export type CollectPageDto = z.infer<typeof collectPageDtoSchema>;
+
+/** /coin/rank/{page}/json 单条排行（rank 上游可能下发字符串，统一按宽松数字处理） */
+export const coinRankEntryDtoSchema = z.object({
+  coinCount: looseNumber,
+  level: looseNumber,
+  nickname: looseString,
+  rank: looseNumber,
+  userId: looseNumber,
+  username: looseString,
+});
+export type CoinRankEntryDto = z.infer<typeof coinRankEntryDtoSchema>;
+
+/** 积分排行榜分页（/coin/rank/{page}/json，page 从 1 起） */
+export const coinRankPageDtoSchema = z.object({
+  curPage: looseNumber,
+  over: z.boolean().catch(false),
+  pageCount: looseNumber,
+  total: looseNumber,
+  datas: z.array(coinRankEntryDtoSchema),
+});
+export type CoinRankPageDto = z.infer<typeof coinRankPageDtoSchema>;
 
 /** /wxarticle/chapters/json 公众号分类（data 为数组） */
 export const wxChapterListSchema = z.array(

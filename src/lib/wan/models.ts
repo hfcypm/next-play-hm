@@ -16,6 +16,12 @@ export interface Article {
   link: string;
 }
 
+/** 我的收藏条目：比文章多 originId（取消收藏时随表单提交） */
+export interface CollectArticle extends Article {
+  /** 收藏前原文章的 id；主动录入的收藏没有原文章，为 -1（上游约定） */
+  originId: number;
+}
+
 /** 轮播图 */
 export interface Banner {
   id: number;
@@ -102,6 +108,16 @@ export interface CoinRecord {
   date: number;
   desc: string;
   reason: string;
+}
+
+/** 积分排行榜条目（/coin/rank） */
+export interface CoinRankEntry {
+  userId: number;
+  username: string;
+  nickname: string;
+  rank: number;
+  coinCount: number;
+  level: number;
 }
 
 /** 昵称优先兜底用户名（对应鸿蒙 User.displayName） */

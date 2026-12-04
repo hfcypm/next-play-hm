@@ -5,7 +5,12 @@ import { RouteIntlProvider } from "@/components/i18n/route-intl-provider";
 import { MineView } from "@/views/mine-view";
 import { isLanguageMode, LOCALE_COOKIE } from "@/i18n/config";
 import { WAN_AUTH_COOKIE } from "@/lib/api/session";
-import { fetchCoinPage, fetchCollectPage, fetchMyShares } from "@/lib/wan/server/mine";
+import {
+  fetchCoinPage,
+  fetchCoinRank,
+  fetchCollectPage,
+  fetchMyShares,
+} from "@/lib/wan/server/mine";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("mine");
@@ -25,11 +30,12 @@ function renderTime(): number {
 /**
  * 我的页（对应鸿蒙 Mine）。
  *
- * SSR 只做首屏优化：读到 wan_auth 会话 cookie 时并行发起三个用户态预取（积分 / 收藏 / 分享），
- * **只发起、不 await** —— Promise 直接交给客户端组件，在各自的 Suspense 边界内流式补上，
- * 外壳（用户卡 / 设置 / 皮肤）不被跨境回源拖住。
+ * SSR 只做首屏优化：读到 wan_auth 会话 cookie 时并行发起三个用户态预取（积分 / 收藏 / 分享）
+ * 与一个公开预取（积分排行榜），**只发起、不 await** —— Promise 直接交给客户端组件，
+ * 在各自的 Suspense 边界内流式补上，外壳（用户卡 / 设置 / 皮肤）不被跨境回源拖住。
  * 用户态数据恒 no-store、绝不进共享缓存（否则会串号）；预取失败 / 超时 / 会话过期一律 resolve 为 null，
  * 客户端 hooks 照常经 /api/wan 取数 —— 客户端始终是唯一真相。
+ * 排行榜与登录态无关，可进共享缓存（5 分钟），所以它的预取不带 cookie。
  */
 export default async function MinePage() {
   const store = await cookies();
@@ -42,6 +48,7 @@ export default async function MinePage() {
         languageMode={isLanguageMode(mode) ? mode : "system"}
         hasSession={hasSession}
         coins={hasSession ? fetchCoinPage(authCookie) : null}
+        rank={hasSession ? fetchCoinRank() : null}
         collect={hasSession ? fetchCollectPage(authCookie) : null}
         shares={hasSession ? fetchMyShares(authCookie) : null}
         anchorMs={renderTime()}

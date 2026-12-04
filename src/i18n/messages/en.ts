@@ -66,6 +66,13 @@ export default {
     coinEmpty: "No coin records yet",
     coinUnknownReason: "Coin change",
     loadMore: "Load more",
+    // —— 积分排行榜（Web 新增）——
+    coinRankExpand: "Leaderboard",
+    coinRankCollapse: "Hide leaderboard",
+    coinRankEmpty: "No ranking data",
+    coinRankMine: "My rank: {rank}",
+    coinRankMe: "Me",
+    coinRankDailyNote: "Coins and ranks update daily",
     // —— 内容 Tab：收藏 / 分享 / 足迹（Web 新增）——
     tabCollect: "Favorites",
     tabShares: "My Shares",
@@ -79,6 +86,33 @@ export default {
     historyClearConfirm: "Clear all browsing history?",
     historyRemove: "Remove this item",
     syncHint: "Sign in to sync favorites, shares and coins",
+    // —— 收藏 / 分享管理（Web 新增）——
+    collectFilterPlaceholder: "Search loaded favorites",
+    collectFilterClear: "Clear search",
+    collectFilterResult: "{count} matches / {loaded} loaded",
+    collectFilterEmpty: "No matching favorites",
+    uncollect: "Remove from favorites",
+    uncollectConfirm: "Remove this article from favorites?",
+    uncollectSuccess: "Removed from favorites",
+    shareAdd: "Add share",
+    shareAddTitle: "Add a share",
+    shareAddHint:
+      "Links from CSDN, Jianshu and similar sites are approved instantly; others are only visible in your own share list",
+    shareTitleLabel: "Title",
+    shareLinkLabel: "Link",
+    shareTitlePlaceholder: "Article title",
+    shareLinkPlaceholder: "https://example.com/article",
+    shareSubmit: "Submit",
+    shareTitleRequired: "Title is required",
+    shareLinkInvalid: "Enter an http(s) link",
+    shareAddSuccess: "Share submitted",
+    shareDelete: "Delete this share",
+    shareDeleteConfirm: "Delete this share?",
+    shareDeleteSuccess: "Share deleted",
+    // —— 阅读统计（Web 新增）——
+    readTitle: "Reading",
+    readToday: "Today {count}",
+    readWeek: "Last 7 days {count}",
   },
 
   theme: {

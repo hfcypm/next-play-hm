@@ -18,8 +18,12 @@ const samples: [name: string, path: string][] = [
   ["tree", wanEndpoints.tree()],
   ["userInfo", wanEndpoints.userInfo()],
   ["coinList", wanEndpoints.coinList(1)],
+  ["coinRank", wanEndpoints.coinRank(1)],
   ["collectList", wanEndpoints.collectList(0)],
+  ["uncollect", wanEndpoints.uncollect(2805)],
   ["myShares", wanEndpoints.myShares(1)],
+  ["addShare", wanEndpoints.addShare()],
+  ["deleteShare", wanEndpoints.deleteShare(9)],
   ["login", wanEndpoints.login()],
   ["register", wanEndpoints.register()],
   ["logout", wanEndpoints.logout()],
@@ -37,7 +41,10 @@ describe("上游路径策略", () => {
     ["userInfo", wanEndpoints.userInfo()],
     ["coinList", wanEndpoints.coinList(1)],
     ["collectList", wanEndpoints.collectList(0)],
+    ["uncollect", wanEndpoints.uncollect(2805)],
     ["myShares", wanEndpoints.myShares(1)],
+    ["addShare", wanEndpoints.addShare()],
+    ["deleteShare", wanEndpoints.deleteShare(9)],
   ])("用户态端点 %s 标记为 session（恒 no-store）", (_name, path) => {
     expect(classifyUpstreamPath(path)).toMatchObject({ allowed: true, session: true });
   });
@@ -46,6 +53,7 @@ describe("上游路径策略", () => {
     ["banners", wanEndpoints.banners()],
     ["tree", wanEndpoints.tree()],
     ["articleList", wanEndpoints.articleList(0)],
+    ["coinRank", wanEndpoints.coinRank(1)],
   ])("公共内容端点 %s 不带会话（可进数据缓存）", (_name, path) => {
     expect(classifyUpstreamPath(path)).toMatchObject({ allowed: true, session: false });
   });
@@ -95,6 +103,7 @@ describe("上游路径策略", () => {
     expect([...ALLOWED_UPSTREAM_PREFIXES].sort()).toEqual([
       "article",
       "banner",
+      "coin",
       "lg",
       "project",
       "tree",

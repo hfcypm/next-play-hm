@@ -7,13 +7,53 @@
  *   组件不靠 effect + setState 读本地存储（避免水合不一致与「effect 里同步 setState」）
  * - 写入方（文章详情页）与读取方（我的页）通过 subscribe 联动，跨标签页靠 storage 事件
  * - 只接受 http/https 链接：localStorage 可被用户或脚本改写，脏数据不能变成可点击的 javascript:
+ * - 阅读统计（近 7 日每日篇数）由同一份足迹聚合而来，见 buildReadTrend
  */
+
+import { daySlots, formatDayKey } from "@/lib/format/time";
 
 export interface HistoryEntry {
   link: string;
   title: string;
   /** 毫秒时间戳 */
   visitedAt: number;
+}
+
+export interface ReadTrendPoint {
+  /** YYYY-MM-DD（Asia/Shanghai） */
+  key: string;
+  /** 柱状图下的短标签：MM-DD */
+  label: string;
+  /** 当日阅读篇数（同一链接只算一篇，重访只刷新时间） */
+  count: number;
+}
+
+/**
+ * 近 days 天每日阅读篇数（以 anchorMs 所在自然日为终点，升序）。
+ * 分日规则与积分趋势一致（固定上海时区），两张图的「今天」永远对得上。
+ */
+export function buildReadTrend(
+  entries: readonly HistoryEntry[],
+  anchorMs: number,
+  days = 7,
+): ReadTrendPoint[] {
+  const counts = new Map<string, number>();
+  for (const entry of entries) {
+    if (entry.visitedAt <= 0) {
+      continue;
+    }
+    const key = formatDayKey(entry.visitedAt);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return daySlots(anchorMs, days).map((slot) => ({
+    ...slot,
+    count: counts.get(slot.key) ?? 0,
+  }));
+}
+
+/** 趋势区间内的阅读篇数合计 */
+export function sumReadTrend(points: readonly ReadTrendPoint[]): number {
+  return points.reduce((sum, point) => sum + point.count, 0);
 }
 
 export const HISTORY_STORAGE_KEY = "playhm:history";

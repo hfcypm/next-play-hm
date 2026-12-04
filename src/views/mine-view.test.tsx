@@ -4,6 +4,7 @@ import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "@/i18n/messages/zh";
+import { clearVisits } from "@/lib/history";
 import { actAsync, renderAsync } from "@/test-utils/render";
 
 /*
@@ -12,6 +13,8 @@ import { actAsync, renderAsync } from "@/test-utils/render";
  *   （上一版把「加载中」与「失败」都画成「未登录」，已登录用户会看到闪烁）
  * - 账号数据区块（积分概览 / 收藏 / 分享）的显隐：
  *   服务端见过会话（hasSession）就用 RSC 预取直出；客户端一旦确认未登录就整块收起
+ * - 积分排行榜：未预取时展开经代理取数，自己那一行带「我」标记
+ * - 阅读统计：有本地足迹才出现（纯客户端，不依赖登录）
  */
 
 const { apiWanGet, apiWan, apiWanData } = vi.hoisted(() => ({
@@ -74,7 +77,16 @@ const collectPage = {
       time: "2026-01-01",
       desc: "",
       link: "https://a.com/1",
+      originId: 1001,
     },
+  ],
+  over: true,
+  total: 1,
+};
+
+const rankPage = {
+  items: [
+    { userId: 1, username: "wendell", nickname: "Wendell", rank: 42, coinCount: 120, level: 3 },
   ],
   over: true,
   total: 1,
@@ -112,12 +124,25 @@ function coinDto() {
   };
 }
 
+function rankDto() {
+  return {
+    curPage: 1,
+    over: true,
+    pageCount: 1,
+    total: 1,
+    datas: [
+      { userId: 1, username: "wendell", nickname: "Wendell", rank: 42, coinCount: 120, level: 3 },
+    ],
+  };
+}
+
 /** 账号数据（积分 / 收藏 / 分享）经代理取数：按路径分派 */
 function mockAccountData() {
   apiWanData.mockImplementation(async (_schema: unknown, path: string) => {
     if (path.startsWith("/lg/coin/list/")) return coinDto();
     if (path.startsWith("/lg/collect/list/")) return articleDto();
     if (path.startsWith("/user/lg/private_articles/")) return { shareArticles: articleDto() };
+    if (path.startsWith("/coin/rank/")) return rankDto();
     throw new Error(`unexpected path ${path}`);
   });
 }
@@ -125,6 +150,7 @@ function mockAccountData() {
 type MineProps = {
   hasSession?: boolean;
   coins?: Promise<typeof coinPage | null> | null;
+  rank?: Promise<typeof rankPage | null> | null;
   collect?: Promise<typeof collectPage | null> | null;
   shares?: Promise<typeof collectPage | null> | null;
 };
@@ -142,6 +168,7 @@ function renderMine(props: MineProps = {}) {
             languageMode="system"
             hasSession={props.hasSession ?? false}
             coins={props.coins ?? null}
+            rank={props.rank ?? null}
             collect={props.collect ?? null}
             shares={props.shares ?? null}
             anchorMs={ANCHOR}
@@ -157,6 +184,8 @@ beforeEach(() => {
   apiWan.mockReset();
   apiWanData.mockReset();
   document.cookie = "app_skin=; Max-Age=0; path=/";
+  window.localStorage.clear();
+  clearVisits();
 });
 
 afterEach(() => {
@@ -263,6 +292,7 @@ describe("MineView 账号数据区块", () => {
     await renderMine({
       hasSession: true,
       coins: Promise.resolve(coinPage),
+      rank: Promise.resolve(rankPage),
       collect: Promise.resolve(collectPage),
       shares: Promise.resolve(collectPage),
     });
@@ -285,5 +315,63 @@ describe("MineView 账号数据区块", () => {
     expect(screen.getByText(messages.mine.syncHint)).toBeTruthy();
     // 失效期间最多给登录引导，不留「重试」按钮
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("MineView 积分排行榜与阅读统计", () => {
+  it("积分排行榜：未预取时展开经代理取数；我的排名置顶、自己那行带「我」", async () => {
+    apiWanGet.mockResolvedValue(userInfo);
+    mockAccountData();
+    await renderMine();
+    await waitFor(() => expect(screen.getByText(messages.mine.coinTitle)).toBeTruthy());
+
+    await actAsync(() => fireEvent.click(screen.getByText(messages.mine.coinRankExpand)));
+    await waitFor(() => expect(screen.getByText(messages.mine.coinRankMe)).toBeTruthy());
+    expect(apiWanData.mock.calls.map((call) => call[1])).toContain("/coin/rank/1/json");
+    // 用户卡显示的排名来自 userinfo（42），排行榜顶部给出同一条
+    expect(screen.getByText(messages.mine.coinRankMine.replace("{rank}", "42"))).toBeTruthy();
+  });
+
+  it("积分排行榜：RSC 预取直出，不经代理取数", async () => {
+    apiWanGet.mockResolvedValue(userInfo);
+    mockAccountData();
+    await renderMine({
+      hasSession: true,
+      coins: Promise.resolve(coinPage),
+      rank: Promise.resolve(rankPage),
+      collect: Promise.resolve(collectPage),
+      shares: Promise.resolve(collectPage),
+    });
+    await waitFor(() => expect(screen.getByText(messages.mine.coinTitle)).toBeTruthy());
+
+    await actAsync(() => fireEvent.click(screen.getByText(messages.mine.coinRankExpand)));
+    await waitFor(() => expect(screen.getByText(messages.mine.coinRankMe)).toBeTruthy());
+    expect(apiWanData).not.toHaveBeenCalled();
+  });
+
+  it("未登录：不显示积分概览，也就没有排行榜入口", async () => {
+    apiWanGet.mockResolvedValue(notLoggedIn);
+    await renderMine();
+    await waitFor(() => expect(screen.getByText(messages.mine.notLoggedIn)).toBeTruthy());
+    expect(screen.queryByText(messages.mine.coinRankExpand)).toBeNull();
+  });
+
+  it("阅读统计：没有本地足迹时不出现；有足迹时显示今日篇数（不需要登录）", async () => {
+    apiWanGet.mockResolvedValue(notLoggedIn);
+    const { container, unmount } = await renderMine();
+    await waitFor(() => expect(screen.getByText(messages.mine.notLoggedIn)).toBeTruthy());
+    expect(screen.queryByText(messages.mine.readTitle)).toBeNull();
+    unmount();
+
+    // 足迹时间取锚点日（recordVisit 用的是 Date.now()，与固定锚点不同日）
+    const { HISTORY_STORAGE_KEY } = await import("@/lib/history");
+    window.localStorage.setItem(
+      HISTORY_STORAGE_KEY,
+      JSON.stringify([{ link: "https://a.com/1", title: "文章", visitedAt: ANCHOR }]),
+    );
+    await renderMine();
+    await waitFor(() => expect(screen.getByText(messages.mine.readTitle)).toBeTruthy());
+    expect(screen.getByText(messages.mine.readToday.replace("{count}", "1"))).toBeTruthy();
+    expect(container).toBeTruthy();
   });
 });

@@ -1,5 +1,5 @@
-import type { Article } from "../models";
-import type { ArticleDto } from "../types";
+import type { Article, CollectArticle } from "../models";
+import type { ArticleDto, CollectArticleDto } from "../types";
 
 /*
  * 文章域：DTO → UI 模型映射（唯一发生地，逻辑同鸿蒙 ArticleRepository.toArticle）。
@@ -30,5 +30,16 @@ export function toArticle(dto: ArticleDto): Article {
     time: dto.niceDate,
     desc: dto.desc,
     link: dto.link,
+  };
+}
+
+/**
+ * 我的收藏：比文章多 originId。非正数（上游没给 / 主动录入的收藏）统一成 -1，
+ * 取消收藏时原样提交 —— 上游约定「无 originId 则传 -1」，传 0 会被当成非法值。
+ */
+export function toCollectArticle(dto: CollectArticleDto): CollectArticle {
+  return {
+    ...toArticle(dto),
+    originId: dto.originId > 0 ? dto.originId : -1,
   };
 }
