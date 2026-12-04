@@ -3,10 +3,12 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "@/i18n/messages/zh";
+import { clearVisits, readHistory } from "@/lib/history";
 
 /*
  * 文章详情回归：阅读模式渲染节点树、失败回退 iframe、顶栏常驻真实主机名，
- * 以及「客户端不盲信服务端标签」的纵深防御（script / javascript: 一律不落地）。
+ * 「客户端不盲信服务端标签」的纵深防御（script / javascript: 一律不落地），
+ * 以及进入详情即记录本地浏览足迹（「我的」页「足迹」Tab 的数据来源）。
  */
 
 vi.mock("next/navigation", () => ({
@@ -33,6 +35,8 @@ function renderDetail(url = URL_UNDER_TEST) {
 beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
+  window.localStorage.clear();
+  clearVisits();
 });
 
 afterEach(() => {
@@ -116,5 +120,32 @@ describe("WebDetailView", () => {
     const link = screen.getByText("恶意链接");
     expect(link.tagName).toBe("A");
     expect(link.getAttribute("href")).toBeNull();
+  });
+});
+
+describe("浏览足迹", () => {
+  it("进入详情即记录一条；同一链接再次进入置顶去重", async () => {
+    fetchMock.mockResolvedValue(readerResponse({ ok: false, error: "content too short" }));
+    const first = renderDetail();
+    await waitFor(() => expect(readHistory(window.localStorage)).toHaveLength(1));
+    expect(readHistory(window.localStorage)[0]).toMatchObject({
+      link: URL_UNDER_TEST,
+      title: "文章标题",
+    });
+    first.unmount();
+
+    renderDetail("https://juejin.cn/post/1");
+    await waitFor(() => expect(readHistory(window.localStorage)).toHaveLength(2));
+    expect(readHistory(window.localStorage).map((entry) => entry.link)).toEqual([
+      "https://juejin.cn/post/1",
+      URL_UNDER_TEST,
+    ]);
+  });
+
+  it("非 http(s) 链接不记录（脏参数不能进本地足迹）", async () => {
+    fetchMock.mockResolvedValue(readerResponse({ ok: false, error: "host not allowlisted" }));
+    renderDetail("javascript:alert(1)");
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(readHistory(window.localStorage)).toEqual([]);
   });
 });

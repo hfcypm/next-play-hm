@@ -4,6 +4,8 @@ import {
   articlePageDtoSchema,
   bannerListSchema,
   coinInfoDtoSchema,
+  coinPageDtoSchema,
+  mySharePageDtoSchema,
   projectDtoSchema,
   treeDtoSchema,
   userDtoSchema,
@@ -82,6 +84,64 @@ describe("articlePageDtoSchema", () => {
 
   it("datas 不是数组 → 拒绝（列表结构错误不能静默变空）", () => {
     expect(articlePageDtoSchema.safeParse({ over: false, datas: null }).success).toBe(false);
+  });
+});
+
+describe("「我的」页 DTO", () => {
+  it("积分明细：宽松字段兜底，date 保留毫秒时间戳", () => {
+    const parsed = coinPageDtoSchema.parse({
+      curPage: 1,
+      over: false,
+      pageCount: 2,
+      total: 25,
+      datas: [{ id: 1, coinCount: 12, date: 1764813600000, reason: "签到", desc: null, type: 1 }],
+    });
+    expect(parsed.datas[0]).toEqual({
+      id: 1,
+      coinCount: 12,
+      date: 1764813600000,
+      desc: "",
+      reason: "签到",
+      type: 1,
+      userId: 0,
+      userName: "",
+    });
+  });
+
+  it("积分明细：datas 不是数组 → 拒绝", () => {
+    expect(coinPageDtoSchema.safeParse({ datas: null }).success).toBe(false);
+  });
+
+  it("我的分享：文章分页挂在 shareArticles 下，coinInfo 被丢弃", () => {
+    const parsed = mySharePageDtoSchema.parse({
+      coinInfo: { coinCount: 10, level: 1, rank: 2, userId: 3, username: "u" },
+      shareArticles: { over: true, total: 1, datas: [{ id: 1, title: "t", link: "l" }] },
+    });
+    expect(parsed).toEqual({
+      shareArticles: {
+        curPage: 0,
+        over: true,
+        pageCount: 0,
+        total: 1,
+        datas: [
+          {
+            id: 1,
+            title: "t",
+            link: "l",
+            author: "",
+            shareUser: "",
+            superChapterName: "",
+            chapterName: "",
+            niceDate: "",
+            desc: "",
+          },
+        ],
+      },
+    });
+  });
+
+  it("我的分享：缺 shareArticles → 拒绝", () => {
+    expect(mySharePageDtoSchema.safeParse({ coinInfo: {} }).success).toBe(false);
   });
 });
 

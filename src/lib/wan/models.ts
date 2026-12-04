@@ -62,6 +62,14 @@ export interface ArticlePage {
   over: boolean;
 }
 
+/** 列表分页（服务端预取与客户端 hooks 共用）：items + over 封口标记 + 可选总数 */
+export interface PageData<T> {
+  items: T[];
+  over: boolean;
+  /** 上游返回的记录总数（部分接口没有，此时为 undefined） */
+  total?: number;
+}
+
 export interface ProjectPage {
   items: ProjectItem[];
   over: boolean;
@@ -83,6 +91,17 @@ export interface User {
   coinCount: number;
   level: number;
   rank: number;
+}
+
+/** 积分明细记录（/lg/coin/list） */
+export interface CoinRecord {
+  id: number;
+  /** 本次变动（正数 = 获得） */
+  coinCount: number;
+  /** 毫秒时间戳 */
+  date: number;
+  desc: string;
+  reason: string;
 }
 
 /** 昵称优先兜底用户名（对应鸿蒙 User.displayName） */

@@ -57,6 +57,28 @@ export default {
     settingTheme: "Theme",
     logout: "Sign Out",
     logoutConfirm: "Sign out of this account?",
+    // —— 积分概览（Web 新增）——
+    coinTitle: "Coin Overview",
+    coinWeekGain: "Last 7 days {count}",
+    coinWeekEmpty: "No coin changes in the last 7 days",
+    coinDetailExpand: "Show details",
+    coinDetailCollapse: "Hide details",
+    coinEmpty: "No coin records yet",
+    coinUnknownReason: "Coin change",
+    loadMore: "Load more",
+    // —— 内容 Tab：收藏 / 分享 / 足迹（Web 新增）——
+    tabCollect: "Favorites",
+    tabShares: "My Shares",
+    tabHistory: "History",
+    collectEmpty: "No favorites yet",
+    sharesEmpty: "Nothing shared yet",
+    historyEmpty: "No browsing history yet",
+    articleTotal: "{count} articles",
+    historyTotal: "{count} items",
+    historyClear: "Clear",
+    historyClearConfirm: "Clear all browsing history?",
+    historyRemove: "Remove this item",
+    syncHint: "Sign in to sync favorites, shares and coins",
   },
 
   theme: {

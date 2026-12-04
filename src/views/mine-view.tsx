@@ -20,6 +20,9 @@ import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GlassCard } from "@/components/wan/glass-card";
+import { CoinSection } from "@/components/mine/coin-card";
+import { MineContentCard } from "@/components/mine/content-tabs";
+import type { Prefetched } from "@/components/mine/types";
 import { SkinPicker } from "@/components/skin/skin-picker";
 import { PageTitle } from "@/components/wan/page-title";
 import { TabMineIcon } from "@/components/icons/hm-icons";
@@ -27,13 +30,17 @@ import { useLogout, useUser } from "@/hooks/wan-queries";
 import { setAppLanguage } from "@/app/actions/settings";
 import { APP_LOCALES, type LanguageMode } from "@/i18n/config";
 import { friendlyWanError } from "@/lib/wan/error-message";
+import type { Article, CoinRecord } from "@/lib/wan/models";
 import { userDisplayName } from "@/lib/wan/models";
 import { cn } from "@/lib/utils";
 
 /*
- * 我的页视图（对应鸿蒙 Mine）：用户卡 + 设置卡（语言/主题）+ 皮肤选择器 + 退出登录。
+ * 我的页视图（对应鸿蒙 Mine）：用户卡 + 积分概览 + 内容 Tab（收藏 / 我的分享 / 足迹）
+ * + 设置卡（语言/主题）+ 皮肤选择器 + 退出登录。
  * - 登录态由 useUser() 订阅（对应 AppStorage wanLogged/wanUser 全局发布）；
  *   加载中显示骨架、失败显示可重试的错误条 —— 不再把「加载中 / 失败」都画成「未登录」
+ * - 账号数据（积分 / 收藏 / 分享）首屏由 RSC 预取（Promise 直传，Suspense 内流式补上），
+ *   客户端 hooks 仍是唯一真相：预取失败 / 会话过期时照常经 /api/wan 取数或收起整块
  * - 主题三态经 next-themes（对应 ThemeManager.setMode，即时生效）
  * - 语言三态经 Server Action 写 cookie + router.refresh（对应语言菜单，Web 即时生效）
  * - 节日皮肤经 SkinPicker 即时切换（写 cookie，装饰层与调色板立刻生效）
@@ -43,7 +50,23 @@ import { cn } from "@/lib/utils";
 const THEME_OPTIONS = ["system", "light", "dark"] as const;
 type ThemeOption = (typeof THEME_OPTIONS)[number];
 
-export function MineView({ languageMode }: { languageMode: LanguageMode }) {
+export function MineView({
+  languageMode,
+  hasSession,
+  coins,
+  collect,
+  shares,
+  anchorMs,
+}: {
+  languageMode: LanguageMode;
+  /** 服务端是否读到 wan_auth 会话 cookie（决定首屏是否发起预取、是否先画账号数据区块） */
+  hasSession: boolean;
+  coins: Prefetched<CoinRecord>;
+  collect: Prefetched<Article>;
+  shares: Prefetched<Article>;
+  /** 服务端渲染时刻（毫秒）：积分趋势按它分日，SSR 与水合结果一致 */
+  anchorMs: number;
+}) {
   const t = useTranslations();
   const router = useRouter();
   const userQuery = useUser();
@@ -51,6 +74,9 @@ export function MineView({ languageMode }: { languageMode: LanguageMode }) {
   const logout = useLogout();
 
   const displayName = userDisplayName(user);
+  // 已确认登录，或「服务端见过会话、客户端还没结论」（加载中 / 查询失败）：展示账号数据区块。
+  // 一旦客户端确认未登录（data === null），整块收起 —— 不会拿过期 cookie 一直报错。
+  const authed = user !== null || (hasSession && userQuery.data === undefined);
 
   return (
     <div className="mx-auto max-w-5xl pb-40">
@@ -122,6 +148,12 @@ export function MineView({ languageMode }: { languageMode: LanguageMode }) {
           </div>
         ) : null}
       </GlassCard>
+
+      {/* 积分概览：近 7 日柱状图 + 可展开的积分明细（已登录才显示） */}
+      {authed ? <CoinSection promise={coins} anchorMs={anchorMs} /> : null}
+
+      {/* 内容 Tab：收藏 / 我的分享 / 足迹（足迹本地可用，收藏与分享需登录） */}
+      <MineContentCard authed={authed} collect={collect} shares={shares} />
 
       {/* 设置卡：语言 / 主题 两行，行点击弹磨砂菜单 */}
       <GlassCard variant="lg" className="mx-4 mt-4 overflow-hidden p-0">

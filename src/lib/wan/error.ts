@@ -1,3 +1,5 @@
+import { WAN_ERROR_NOT_LOGIN } from "./types";
+
 /*
  * 统一错误收敛：复刻鸿蒙 networklib 的 HttpError（kind 分类 + code）。
  * 调用方只 catch 一种类型；isRetryable 对应 RetryInterceptor 的可重试判定。
@@ -99,4 +101,16 @@ export class WanError extends Error {
     }
     return new WanError(WAN_ERROR_KIND.NETWORK, -1, "代理响应异常");
   }
+}
+
+/**
+ * 是否「未登录 / 会话失效」业务错误（-1001）。
+ * 调用方据此引导重新登录，而不是给一个毫无意义的「重试」按钮。
+ */
+export function isNotLoggedInError(error: unknown): boolean {
+  return (
+    error instanceof WanError &&
+    error.kind === WAN_ERROR_KIND.BUSINESS &&
+    error.code === WAN_ERROR_NOT_LOGIN
+  );
 }

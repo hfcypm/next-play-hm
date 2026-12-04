@@ -19,8 +19,8 @@ const { apiWan, apiWanData, apiWanForm, apiWanGet } = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/wan/api-client", () => ({ apiWan, apiWanData, apiWanForm, apiWanGet }));
 
-const { push } = vi.hoisted(() => ({ push: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
+const { push, refresh } = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
 
 const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: toastError } }));
@@ -38,6 +38,7 @@ const {
   useWxArticles,
   useWxChapters,
 } = await import("./wan-queries");
+const { MINE_QUERY_PREFIX } = await import("./mine-queries");
 
 function article(id: number) {
   return {
@@ -77,6 +78,7 @@ beforeEach(() => {
   apiWanForm.mockReset();
   apiWanGet.mockReset();
   push.mockReset();
+  refresh.mockReset();
   toastError.mockReset();
 });
 
@@ -284,6 +286,8 @@ describe("登录 / 注册 / 登出", () => {
       data: { id: 1, username: "u", nickname: "", email: "", icon: "", coinCount: 0 },
     });
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    // 上一个账号的「我的」页数据（积分 / 收藏 / 分享）必须随登录一起清掉
+    queryClient.setQueryData([...MINE_QUERY_PREFIX, "coins"], { pages: [] });
     const { result } = renderHook(() => useLogin(), { wrapper });
 
     await act(async () => {
@@ -291,6 +295,7 @@ describe("登录 / 注册 / 登出", () => {
     });
     expect(apiWanForm).toHaveBeenCalledWith("/user/login", { username: "u", password: "p" });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["wan", "user"] });
+    expect(queryClient.getQueryData([...MINE_QUERY_PREFIX, "coins"])).toBeUndefined();
   });
 
   it("登录失败 → business 错误 + toast 提示", async () => {
@@ -322,11 +327,13 @@ describe("登录 / 注册 / 登出", () => {
       data: { id: 2, username: "n", nickname: "", email: "", icon: "", coinCount: 0 },
     });
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    queryClient.setQueryData([...MINE_QUERY_PREFIX, "collect"], { pages: [] });
     const { result } = renderHook(() => useRegister(), { wrapper });
     await act(async () => {
       await result.current.mutateAsync({ username: "n", password: "p", repassword: "p" });
     });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["wan", "user"] });
+    expect(queryClient.getQueryData([...MINE_QUERY_PREFIX, "collect"])).toBeUndefined();
     expect(apiWanForm).toHaveBeenCalledWith("/user/register", {
       username: "n",
       password: "p",
@@ -334,8 +341,10 @@ describe("登录 / 注册 / 登出", () => {
     });
   });
 
-  it("登出：无论成败都把用户缓存置 null 并跳回「我的」", async () => {
+  it("登出：无论成败都清掉用户与账号数据，并跳回「我的」", async () => {
     queryClient.setQueryData(["wan", "user"], { id: 1 });
+    queryClient.setQueryData([...MINE_QUERY_PREFIX, "coins"], { pages: [] });
+    queryClient.setQueryData([...MINE_QUERY_PREFIX, "shares"], { pages: [] });
     apiWan.mockResolvedValue({ errorCode: 0, errorMsg: "", data: null });
     const { result } = renderHook(() => useLogout(), { wrapper });
 
@@ -344,12 +353,19 @@ describe("登录 / 注册 / 登出", () => {
     });
     expect(apiWan).toHaveBeenCalledWith("/user/logout/json", { method: "GET" });
     expect(queryClient.getQueryData(["wan", "user"])).toBeNull();
+    // 账号数据绝不能留给下一个登录的人
+    expect(queryClient.getQueryData([...MINE_QUERY_PREFIX, "coins"])).toBeUndefined();
+    expect(queryClient.getQueryData([...MINE_QUERY_PREFIX, "shares"])).toBeUndefined();
     expect(push).toHaveBeenCalledWith("/mine");
+    // 已在「我的」页时 push 同址不会重新取 RSC：显式刷新，让服务端按新会话重渲染
+    expect(refresh).toHaveBeenCalled();
 
+    queryClient.setQueryData([...MINE_QUERY_PREFIX, "collect"], { pages: [] });
     apiWan.mockRejectedValueOnce(new Error("network"));
     await act(async () => {
       await result.current.mutateAsync().catch(() => undefined);
     });
     expect(queryClient.getQueryData(["wan", "user"])).toBeNull();
+    expect(queryClient.getQueryData([...MINE_QUERY_PREFIX, "collect"])).toBeUndefined();
   });
 });

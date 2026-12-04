@@ -18,12 +18,14 @@ import { toWxChapters } from "@/lib/wan/mappers/wxarticle";
 import type {
   Article,
   Banner,
+  PageData,
   ProjectItem,
   ProjectTab,
   TreeChapter,
   User,
   WxChapter,
 } from "@/lib/wan/models";
+import { MINE_QUERY_PREFIX } from "./mine-queries";
 import {
   articlePageDtoSchema,
   bannerListSchema,
@@ -46,11 +48,8 @@ import {
  * - 端点来自 endpoints.ts、映射来自 mappers/：与 RSC 预取共用同一套定义
  */
 
-/** useInfiniteQuery 的单页数据形状（items + over 封口标记） */
-export interface PageData<T> {
-  items: T[];
-  over: boolean;
-}
+/** useInfiniteQuery 的单页数据形状（items + over 封口标记 + 可选总数）；定义在 models.ts，与 RSC 预取共用 */
+export type { PageData };
 
 async function fetchArticlePage(page: number, signal: AbortSignal): Promise<PageData<Article>> {
   const dto = await apiWanData(articlePageDtoSchema, wanEndpoints.articleList(page), { signal });
@@ -230,6 +229,8 @@ export function useLogin() {
       return parseUserDto(result.data, path);
     },
     onSuccess: async () => {
+      // 账号换了：清掉上一个账号的「我的」页数据（积分 / 收藏 / 分享），再失效用户缓存
+      queryClient.removeQueries({ queryKey: MINE_QUERY_PREFIX });
       await queryClient.invalidateQueries({ queryKey: ["wan", "user"] });
     },
     onError: (error) => {
@@ -260,6 +261,7 @@ export function useRegister() {
       return parseUserDto(result.data, path);
     },
     onSuccess: async () => {
+      queryClient.removeQueries({ queryKey: MINE_QUERY_PREFIX });
       await queryClient.invalidateQueries({ queryKey: ["wan", "user"] });
     },
     onError: (error) => {
@@ -279,8 +281,13 @@ export function useLogout() {
     onSettled: async () => {
       // 对应鸿蒙「请求失败也照样清本地」：无论成败都重置登录态
       queryClient.setQueryData(["wan", "user"], null);
+      // 账号数据（积分 / 收藏 / 分享）一并清掉：登出后绝不能留在缓存里被下一个账号看到
+      queryClient.removeQueries({ queryKey: MINE_QUERY_PREFIX });
       await queryClient.invalidateQueries({ queryKey: ["wan", "user"] });
       router.push("/mine");
+      // 已在「我的」页时 push 同址未必重新取 RSC：显式刷新，让服务端按新会话重渲染
+      //（登录卡片回到未登录态、账号数据区块随会话消失）
+      router.refresh();
     },
   });
 }

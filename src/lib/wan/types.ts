@@ -62,7 +62,7 @@ export const bannerListSchema = z.array(
     imagePath: z.string(),
     url: looseString,
     desc: looseString,
-  })
+  }),
 );
 export type BannerDto = z.infer<typeof bannerListSchema.element>;
 
@@ -71,7 +71,7 @@ export const projectTabListSchema = z.array(
   z.object({
     id: z.number(),
     name: z.string(),
-  })
+  }),
 );
 export type ProjectTabDto = z.infer<typeof projectTabListSchema.element>;
 
@@ -108,7 +108,7 @@ export const treeDtoSchema: z.ZodType<TreeDto> = z.lazy(() =>
     id: z.number(),
     name: z.string(),
     children: z.array(treeDtoSchema).catch([]),
-  })
+  }),
 );
 
 /** /user/login、/user/register 返回的用户信息 */
@@ -139,11 +139,44 @@ export const userInfoPageDtoSchema = z.object({
 });
 export type UserInfoPageDto = z.infer<typeof userInfoPageDtoSchema>;
 
+/** /lg/coin/list/{page}/json 单条积分记录 */
+export const coinRecordDtoSchema = z.object({
+  id: looseNumber,
+  coinCount: looseNumber,
+  /** 毫秒时间戳 */
+  date: looseNumber,
+  desc: looseString,
+  reason: looseString,
+  type: looseNumber,
+  userId: looseNumber,
+  userName: looseString,
+});
+export type CoinRecordDto = z.infer<typeof coinRecordDtoSchema>;
+
+/** 积分明细分页（/lg/coin/list/{page}/json） */
+export const coinPageDtoSchema = z.object({
+  curPage: looseNumber,
+  over: z.boolean().catch(false),
+  pageCount: looseNumber,
+  total: looseNumber,
+  datas: z.array(coinRecordDtoSchema),
+});
+export type CoinPageDto = z.infer<typeof coinPageDtoSchema>;
+
+/**
+ * 我的分享（/user/lg/private_articles/{page}/json）：与「他人分享」同构，
+ * 文章分页挂在 shareArticles 下，coinInfo 是当前用户的积分快照（这里不需要，丢弃即可）。
+ */
+export const mySharePageDtoSchema = z.object({
+  shareArticles: articlePageDtoSchema,
+});
+export type MySharePageDto = z.infer<typeof mySharePageDtoSchema>;
+
 /** /wxarticle/chapters/json 公众号分类（data 为数组） */
 export const wxChapterListSchema = z.array(
   z.object({
     id: z.number(),
     name: z.string(),
-  })
+  }),
 );
 export type WxChapterDto = z.infer<typeof wxChapterListSchema.element>;
