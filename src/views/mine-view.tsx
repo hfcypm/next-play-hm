@@ -22,6 +22,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { GlassCard } from "@/components/wan/glass-card";
 import { CoinSection } from "@/components/mine/coin-card";
 import { MineContentCard } from "@/components/mine/content-tabs";
+import { ReadStatsCard } from "@/components/mine/read-stats";
 import type { Prefetched } from "@/components/mine/types";
 import { SkinPicker } from "@/components/skin/skin-picker";
 import { PageTitle } from "@/components/wan/page-title";
@@ -30,17 +31,18 @@ import { useLogout, useUser } from "@/hooks/wan-queries";
 import { setAppLanguage } from "@/app/actions/settings";
 import { APP_LOCALES, type LanguageMode } from "@/i18n/config";
 import { friendlyWanError } from "@/lib/wan/error-message";
-import type { Article, CoinRecord } from "@/lib/wan/models";
+import type { Article, CoinRankEntry, CoinRecord, CollectArticle } from "@/lib/wan/models";
 import { userDisplayName } from "@/lib/wan/models";
 import { cn } from "@/lib/utils";
 
 /*
- * 我的页视图（对应鸿蒙 Mine）：用户卡 + 积分概览 + 内容 Tab（收藏 / 我的分享 / 足迹）
+ * 我的页视图（对应鸿蒙 Mine）：用户卡 + 积分概览 + 阅读统计 + 内容 Tab（收藏 / 我的分享 / 足迹）
  * + 设置卡（语言/主题）+ 皮肤选择器 + 退出登录。
  * - 登录态由 useUser() 订阅（对应 AppStorage wanLogged/wanUser 全局发布）；
  *   加载中显示骨架、失败显示可重试的错误条 —— 不再把「加载中 / 失败」都画成「未登录」
- * - 账号数据（积分 / 收藏 / 分享）首屏由 RSC 预取（Promise 直传，Suspense 内流式补上），
+ * - 账号数据（积分 / 收藏 / 分享 / 排行榜）首屏由 RSC 预取（Promise 直传，Suspense 内流式补上），
  *   客户端 hooks 仍是唯一真相：预取失败 / 会话过期时照常经 /api/wan 取数或收起整块
+ * - 阅读统计来自本地足迹，纯客户端
  * - 主题三态经 next-themes（对应 ThemeManager.setMode，即时生效）
  * - 语言三态经 Server Action 写 cookie + router.refresh（对应语言菜单，Web 即时生效）
  * - 节日皮肤经 SkinPicker 即时切换（写 cookie，装饰层与调色板立刻生效）
@@ -54,6 +56,7 @@ export function MineView({
   languageMode,
   hasSession,
   coins,
+  rank,
   collect,
   shares,
   anchorMs,
@@ -62,9 +65,11 @@ export function MineView({
   /** 服务端是否读到 wan_auth 会话 cookie（决定首屏是否发起预取、是否先画账号数据区块） */
   hasSession: boolean;
   coins: Prefetched<CoinRecord>;
-  collect: Prefetched<Article>;
+  /** 积分排行榜首屏（公开数据；未登录时不发起） */
+  rank: Prefetched<CoinRankEntry>;
+  collect: Prefetched<CollectArticle>;
   shares: Prefetched<Article>;
-  /** 服务端渲染时刻（毫秒）：积分趋势按它分日，SSR 与水合结果一致 */
+  /** 服务端渲染时刻（毫秒）：积分趋势与阅读统计按它分日，SSR 与水合结果一致 */
   anchorMs: number;
 }) {
   const t = useTranslations();
@@ -149,8 +154,18 @@ export function MineView({
         ) : null}
       </GlassCard>
 
-      {/* 积分概览：近 7 日柱状图 + 可展开的积分明细（已登录才显示） */}
-      {authed ? <CoinSection promise={coins} anchorMs={anchorMs} /> : null}
+      {/* 积分概览：近 7 日柱状图 + 可展开的积分明细 / 排行榜（已登录才显示） */}
+      {authed ? (
+        <CoinSection
+          promise={coins}
+          rank={rank}
+          me={user ? { userId: user.id, rank: user.rank } : null}
+          anchorMs={anchorMs}
+        />
+      ) : null}
+
+      {/* 阅读统计：今日 / 近 7 日篇数（本地足迹；没有记录时整块不渲染） */}
+      <ReadStatsCard anchorMs={anchorMs} />
 
       {/* 内容 Tab：收藏 / 我的分享 / 足迹（足迹本地可用，收藏与分享需登录） */}
       <MineContentCard authed={authed} collect={collect} shares={shares} />

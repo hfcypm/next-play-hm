@@ -6,10 +6,11 @@
  * 契约测试会直接失败，而不是等到线上 403。
  */
 
-/** 业务域前缀白名单（对应鸿蒙侧实际调用的全部接口域） */
+/** 业务域前缀白名单（对应鸿蒙侧实际调用的全部接口域 + Web 新增的积分排行榜） */
 export const ALLOWED_UPSTREAM_PREFIXES = [
   "article",
   "banner",
+  "coin",
   "tree",
   "project",
   "user",
@@ -23,6 +24,7 @@ export type UpstreamPrefix = (typeof ALLOWED_UPSTREAM_PREFIXES)[number];
  * 用户态域：请求与响应都带会话，恒 no-store、不进公共缓存。
  * - user：登录 / 注册 / 登出 / 用户信息 / 我的分享
  * - lg：收藏 / 积分明细等「我的」页数据（wanandroid 把它们放在 /lg 下）
+ * coin（积分排行榜）是公开数据，不在用户态域内：可进公共缓存
  */
 const SESSION_PREFIXES: ReadonlySet<string> = new Set(["user", "lg"]);
 

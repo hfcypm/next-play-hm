@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  buildReadTrend,
   clearVisits,
   EMPTY_HISTORY,
   getHistorySnapshot,
@@ -13,6 +14,7 @@ import {
   recordVisit,
   removeVisit,
   subscribeHistory,
+  sumReadTrend,
   writeHistory,
   type HistoryEntry,
 } from "./history";
@@ -40,6 +42,39 @@ class FakeStorage {
     this.data.set(key, value);
   }
 }
+
+// 2026-12-03 10:00 +08:00
+const ANCHOR = Date.UTC(2026, 11, 3, 2, 0, 0);
+
+describe("buildReadTrend", () => {
+  it("按上海时区分日统计篇数；窗口外与非法时间不计；无记录的日子补 0", () => {
+    const points = buildReadTrend(
+      [
+        entry("https://a.com/1", Date.UTC(2026, 11, 3, 1, 0)),
+        entry("https://a.com/2", Date.UTC(2026, 11, 3, 3, 0)),
+        // 2026-12-03 00:30 +08:00 = 前一天 16:30 UTC → 算 12-03
+        entry("https://a.com/3", Date.UTC(2026, 11, 2, 16, 30)),
+        // 窗口外（11-26）
+        entry("https://a.com/4", Date.UTC(2026, 10, 26, 3, 0)),
+        // 非法时间（脏数据）
+        entry("https://a.com/5", 0),
+      ],
+      ANCHOR,
+    );
+    expect(points).toHaveLength(7);
+    expect(points.map((point) => point.count)).toEqual([0, 0, 0, 0, 0, 0, 3]);
+    expect(points[6]).toEqual({ key: "2026-12-03", label: "12-03", count: 3 });
+    expect(sumReadTrend(points)).toBe(3);
+  });
+
+  it("空列表 → 全 0；days 非法 → 空数组；天数可配置", () => {
+    expect(buildReadTrend([], ANCHOR).every((point) => point.count === 0)).toBe(true);
+    expect(buildReadTrend([], ANCHOR, 0)).toEqual([]);
+    expect(buildReadTrend([entry("https://a.com/1", ANCHOR)], ANCHOR, 1)).toEqual([
+      { key: "2026-12-03", label: "12-03", count: 1 },
+    ]);
+  });
+});
 
 describe("parseHistory", () => {
   it("空值 / 坏 JSON / 非数组 → 空列表", () => {

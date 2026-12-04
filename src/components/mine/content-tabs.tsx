@@ -1,9 +1,9 @@
 "use client";
 
-import { X } from "lucide-react";
+import { HeartOff, Search, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Suspense, use, useState } from "react";
+import { Suspense, use, useState, type FormEvent, type ReactNode } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,17 +16,34 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ArticleCard } from "@/components/wan/article-card";
 import { GlassCard } from "@/components/wan/glass-card";
 import { ErrorCard, PanelHint } from "@/components/wan/states";
-import { useCollectArticles, useMyShares } from "@/hooks/mine-queries";
+import {
+  useAddShare,
+  useCollectArticles,
+  useDeleteShare,
+  useMyShares,
+  useUncollect,
+} from "@/hooks/mine-queries";
 import { useHistory } from "@/hooks/use-history";
 import { formatMonthDayTime } from "@/lib/format/time";
 import { isNotLoggedInError } from "@/lib/wan/error";
 import { friendlyWanError } from "@/lib/wan/error-message";
-import type { Article, PageData } from "@/lib/wan/models";
-import { linkHostname, webDetailHref } from "@/lib/wan/open-article";
+import type { Article, CollectArticle, PageData } from "@/lib/wan/models";
+import { linkHostname, normalizeHttpLink, webDetailHref } from "@/lib/wan/open-article";
 import { SegmentedTabs, type SegmentedTab } from "./segmented-tabs";
 import type { Prefetched } from "./types";
 
@@ -39,14 +56,26 @@ import type { Prefetched } from "./types";
  * - Tab 面板按需挂载：切走不卸载缓存（TanStack 按 queryKey 保留），切回不重拉
  * - 面板是「仪表盘预览」而不是整页列表：默认只露 5 条，点「加载更多」每次再放 5 条
  *   （不够时才取下一页）—— 免得几十条内容把下面的设置 / 皮肤 / 退出登录挤到天边
+ * - 收藏可按关键词筛选已加载的条目、取消收藏；分享可新增 / 删除 —— 写操作都经二次确认，
+ *   成功后失效对应列表重新拉取（服务端才是真相），失败用 toast 提示
  */
 
 type TabKey = "collect" | "shares" | "history";
-type ArticleKind = "collect" | "shares";
-type ArticleQuery = ReturnType<typeof useCollectArticles>;
 
 /** 面板默认展示条数 / 每次「加载更多」的步长 */
 const PREVIEW_COUNT = 5;
+
+/** 列表 hook 的结构化视图：只声明面板真正用到的字段，两个 hook 的返回类型都满足 */
+interface ArticleListQuery<T extends Article> {
+  data: { pages: PageData<T>[]; pageParams: unknown[] } | undefined;
+  isPending: boolean;
+  isError: boolean;
+  error: Error | null;
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
+  fetchNextPage: () => Promise<unknown>;
+  refetch: () => Promise<unknown>;
+}
 
 export function MineContentCard({
   authed,
@@ -54,7 +83,7 @@ export function MineContentCard({
   shares,
 }: {
   authed: boolean;
-  collect: Prefetched<Article>;
+  collect: Prefetched<CollectArticle>;
   shares: Prefetched<Article>;
 }) {
   const t = useTranslations();
@@ -78,8 +107,10 @@ export function MineContentCard({
           <HistoryPanel />
         ) : !authed ? (
           <LoginHint />
+        ) : tab === "collect" ? (
+          <CollectPanel promise={collect} />
         ) : (
-          <ArticlePanel kind={tab} promise={tab === "collect" ? collect : shares} />
+          <SharesPanel promise={shares} />
         )}
       </div>
     </GlassCard>
@@ -87,59 +118,155 @@ export function MineContentCard({
 }
 
 // —— 收藏 / 我的分享 ——
+// 两个面板各自一套 Suspense + use(promise)：类型各自闭合，不需要把两种分页数据互相断言
 
-function ArticlePanel({ kind, promise }: { kind: ArticleKind; promise: Prefetched<Article> }) {
+function CollectPanel({ promise }: { promise: Prefetched<CollectArticle> }) {
   return (
     <Suspense fallback={<ArticleListSkeleton />}>
-      {promise ? (
-        <ArticlePanelWithPrefetch kind={kind} promise={promise} />
-      ) : (
-        <ArticleList kind={kind} initial={undefined} />
-      )}
+      {promise ? <CollectWithPrefetch promise={promise} /> : <CollectList initial={undefined} />}
     </Suspense>
   );
 }
 
-function ArticlePanelWithPrefetch({
-  kind,
-  promise,
-}: {
-  kind: ArticleKind;
-  promise: Promise<PageData<Article> | null>;
-}) {
+function CollectWithPrefetch({ promise }: { promise: Promise<PageData<CollectArticle> | null> }) {
   const initial = use(promise);
-  return <ArticleList kind={kind} initial={initial ?? undefined} />;
+  return <CollectList initial={initial ?? undefined} />;
 }
 
-/** 按 kind 选 hooks：拆成两个组件各自调用，避免「条件调用 hook」 */
-function ArticleList({ kind, initial }: { kind: ArticleKind; initial?: PageData<Article> }) {
-  return kind === "collect" ? <CollectList initial={initial} /> : <SharesList initial={initial} />;
+function SharesPanel({ promise }: { promise: Prefetched<Article> }) {
+  return (
+    <Suspense fallback={<ArticleListSkeleton />}>
+      {promise ? <SharesWithPrefetch promise={promise} /> : <SharesList initial={undefined} />}
+    </Suspense>
+  );
 }
 
-function CollectList({ initial }: { initial?: PageData<Article> }) {
+function SharesWithPrefetch({ promise }: { promise: Promise<PageData<Article> | null> }) {
+  const initial = use(promise);
+  return <SharesList initial={initial ?? undefined} />;
+}
+
+function CollectList({ initial }: { initial?: PageData<CollectArticle> }) {
   const t = useTranslations();
   const query = useCollectArticles(initial);
-  return <ArticleListView query={query} emptyLabel={t("mine.collectEmpty")} />;
+  const uncollect = useUncollect();
+  const [pending, setPending] = useState<CollectArticle | null>(null);
+
+  return (
+    <>
+      <ArticleListView
+        query={query}
+        emptyLabel={t("mine.collectEmpty")}
+        searchable
+        renderAction={(article) => (
+          <RowAction label={t("mine.uncollect")} onClick={() => setPending(article)}>
+            <HeartOff className="h-4 w-4" />
+          </RowAction>
+        )}
+      />
+      <ConfirmDialog
+        open={pending !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPending(null);
+          }
+        }}
+        title={t("mine.uncollect")}
+        description={t("mine.uncollectConfirm")}
+        onConfirm={() => {
+          if (pending !== null) {
+            uncollect.mutate({ id: pending.id, originId: pending.originId });
+          }
+        }}
+      />
+    </>
+  );
 }
 
 function SharesList({ initial }: { initial?: PageData<Article> }) {
   const t = useTranslations();
   const query = useMyShares(initial);
-  return <ArticleListView query={query} emptyLabel={t("mine.sharesEmpty")} />;
+  const remove = useDeleteShare();
+  const [pending, setPending] = useState<Article | null>(null);
+  const [adding, setAdding] = useState(false);
+
+  return (
+    <>
+      <ArticleListView
+        query={query}
+        emptyLabel={t("mine.sharesEmpty")}
+        headerExtra={
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setAdding(true)}
+            className="h-7 px-2 text-pal-accent hover:text-pal-accent"
+          >
+            {t("mine.shareAdd")}
+          </Button>
+        }
+        renderAction={(article) => (
+          <RowAction label={t("mine.shareDelete")} onClick={() => setPending(article)}>
+            <Trash2 className="h-4 w-4" />
+          </RowAction>
+        )}
+      />
+      <ConfirmDialog
+        open={pending !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPending(null);
+          }
+        }}
+        title={t("mine.shareDelete")}
+        description={t("mine.shareDeleteConfirm")}
+        onConfirm={() => {
+          if (pending !== null) {
+            remove.mutate({ id: pending.id });
+          }
+        }}
+      />
+      <ShareDialog open={adding} onOpenChange={setAdding} />
+    </>
+  );
 }
 
-function ArticleListView({ query, emptyLabel }: { query: ArticleQuery; emptyLabel: string }) {
+/** 关键词命中标题 / 作者 / 章节（不区分大小写） */
+function matchesKeyword(article: Article, keyword: string): boolean {
+  const needle = keyword.toLowerCase();
+  return [article.title, article.author, article.chapter].some((field) =>
+    field.toLowerCase().includes(needle),
+  );
+}
+
+function ArticleListView<T extends Article>({
+  query,
+  emptyLabel,
+  searchable = false,
+  headerExtra,
+  renderAction,
+}: {
+  query: ArticleListQuery<T>;
+  emptyLabel: string;
+  searchable?: boolean;
+  headerExtra?: ReactNode;
+  renderAction?: (article: T) => ReactNode;
+}) {
   const t = useTranslations();
   const router = useRouter();
   const [visible, setVisible] = useState(PREVIEW_COUNT);
+  const [keyword, setKeyword] = useState("");
   const articles = query.data?.pages.flatMap((page) => page.items) ?? [];
   const total = query.data?.pages[0]?.total;
-  const hasMore = visible < articles.length || Boolean(query.hasNextPage);
+  const needle = keyword.trim();
+  const filtered =
+    needle === "" ? articles : articles.filter((article) => matchesKeyword(article, needle));
+  const hasMore = visible < filtered.length || Boolean(query.hasNextPage);
 
   // 每次点击多露 PREVIEW_COUNT 条：已加载的还没露完就先放，不够（且还有下一页）才去取
   const loadMore = () => {
     setVisible((current) => current + PREVIEW_COUNT);
-    if (visible >= articles.length && query.hasNextPage && !query.isFetchingNextPage) {
+    if (visible >= filtered.length && query.hasNextPage && !query.isFetchingNextPage) {
       void query.fetchNextPage();
     }
   };
@@ -155,16 +282,24 @@ function ArticleListView({ query, emptyLabel }: { query: ArticleQuery; emptyLabe
       <ErrorCard error={query.error} onRetry={() => void query.refetch()} />
     );
   }
-  if (articles.length === 0) {
-    return <PanelHint>{emptyLabel}</PanelHint>;
-  }
+
+  const countLabel =
+    needle === ""
+      ? total !== undefined
+        ? t("mine.articleTotal", { count: total })
+        : null
+      : t("mine.collectFilterResult", { count: filtered.length, loaded: articles.length });
 
   return (
     <div>
-      {total !== undefined ? (
-        <p className="mb-2 text-xs text-pal-text-tertiary">
-          {t("mine.articleTotal", { count: total })}
-        </p>
+      {countLabel !== null || headerExtra !== undefined ? (
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <p className="min-w-0 flex-1 text-xs text-pal-text-tertiary">{countLabel}</p>
+          {headerExtra}
+        </div>
+      ) : null}
+      {searchable && articles.length > 0 ? (
+        <SearchField value={keyword} onChange={setKeyword} />
       ) : null}
       {/* 已有旧数据时的失败（刷新失败）：保留列表，上方加一条可重试的提示 */}
       {query.isError ? (
@@ -185,15 +320,24 @@ function ArticleListView({ query, emptyLabel }: { query: ArticleQuery; emptyLabe
           </Button>
         </div>
       ) : null}
-      <div className="space-y-2">
-        {articles.slice(0, visible).map((article) => (
-          <ArticleCard
-            key={article.id}
-            article={article}
-            onClick={(item) => router.push(webDetailHref(item))}
-          />
-        ))}
-      </div>
+      {articles.length === 0 ? (
+        <PanelHint>{emptyLabel}</PanelHint>
+      ) : filtered.length === 0 ? (
+        <PanelHint>{t("mine.collectFilterEmpty")}</PanelHint>
+      ) : (
+        <div className="space-y-2">
+          {filtered.slice(0, visible).map((article) => (
+            <div key={article.id} className="flex items-stretch gap-1">
+              <ArticleCard
+                article={article}
+                onClick={(item) => router.push(webDetailHref(item))}
+                className="min-w-0 flex-1"
+              />
+              {renderAction?.(article)}
+            </div>
+          ))}
+        </div>
+      )}
       {hasMore ? (
         <Button
           variant="ghost"
@@ -207,6 +351,189 @@ function ArticleListView({ query, emptyLabel }: { query: ArticleQuery; emptyLabe
         <p className="py-3 text-center text-xs text-pal-text-tertiary">{t("list.noMore")}</p>
       )}
     </div>
+  );
+}
+
+/** 筛选框：只过滤已加载到浏览器的条目，不回源 */
+function SearchField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const t = useTranslations();
+  const label = t("mine.collectFilterPlaceholder");
+  return (
+    <div className="relative mb-2">
+      <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-pal-text-tertiary" />
+      <Input
+        type="text"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={label}
+        aria-label={label}
+        className="h-9 rounded-full pr-9 pl-9"
+      />
+      {value !== "" ? (
+        <button
+          type="button"
+          aria-label={t("mine.collectFilterClear")}
+          onClick={() => onChange("")}
+          className="absolute top-1/2 right-1.5 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-pal-text-tertiary hover:bg-pal-muted hover:text-pal-text-primary"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/** 行内操作按钮：与文章卡并排（不是嵌套在可点击的卡片里，避免嵌套交互元素） */
+function RowAction({
+  label,
+  onClick,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className="flex w-10 shrink-0 cursor-pointer items-center justify-center rounded-2xl text-pal-text-tertiary transition-colors hover:bg-pal-muted hover:text-pal-accent"
+    >
+      {children}
+    </button>
+  );
+}
+
+/** 破坏性操作的二次确认（取消收藏 / 删除分享）：确认即关闭，结果由 toast 告知 */
+function ConfirmDialog({
+  open,
+  onOpenChange,
+  title,
+  description,
+  onConfirm,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  description: string;
+  onConfirm: () => void;
+}) {
+  const t = useTranslations();
+  return (
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={onConfirm}
+            className="bg-pal-accent text-white hover:bg-pal-accent/90"
+          >
+            {t("common.confirm")}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+/** 新增分享：标题 + http(s) 链接；提交成功后清空并关闭，列表由 mutation 失效后重拉 */
+function ShareDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const t = useTranslations();
+  const add = useAddShare();
+  const [title, setTitle] = useState("");
+  const [link, setLink] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+
+  const trimmedTitle = title.trim();
+  const normalizedLink = normalizeHttpLink(link);
+  const titleError = trimmedTitle === "" ? t("mine.shareTitleRequired") : null;
+  const linkError = normalizedLink === null ? t("mine.shareLinkInvalid") : null;
+  const showErrors = submitted;
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSubmitted(true);
+    if (titleError !== null || linkError !== null || normalizedLink === null) {
+      return;
+    }
+    add.mutate(
+      { title: trimmedTitle, link: normalizedLink },
+      {
+        onSuccess: () => {
+          setTitle("");
+          setLink("");
+          setSubmitted(false);
+          onOpenChange(false);
+        },
+      },
+    );
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{t("mine.shareAddTitle")}</DialogTitle>
+          <DialogDescription>{t("mine.shareAddHint")}</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="share-title">{t("mine.shareTitleLabel")}</Label>
+            <Input
+              id="share-title"
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              placeholder={t("mine.shareTitlePlaceholder")}
+              aria-invalid={showErrors && titleError !== null}
+              className="h-9"
+            />
+            {showErrors && titleError !== null ? (
+              <p className="text-xs text-destructive">{titleError}</p>
+            ) : null}
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="share-link">{t("mine.shareLinkLabel")}</Label>
+            <Input
+              id="share-link"
+              value={link}
+              onChange={(event) => setLink(event.target.value)}
+              placeholder={t("mine.shareLinkPlaceholder")}
+              inputMode="url"
+              aria-invalid={showErrors && linkError !== null}
+              className="h-9"
+            />
+            {showErrors && linkError !== null ? (
+              <p className="text-xs text-destructive">{linkError}</p>
+            ) : null}
+          </div>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button type="button" variant="outline">
+                {t("common.cancel")}
+              </Button>
+            </DialogClose>
+            <Button
+              type="submit"
+              disabled={add.isPending}
+              className="bg-pal-accent text-white hover:bg-pal-accent/90"
+            >
+              {add.isPending ? t("common.loading") : t("mine.shareSubmit")}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 

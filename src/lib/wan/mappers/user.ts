@@ -1,5 +1,5 @@
-import type { CoinRecord, User } from "../models";
-import type { CoinRecordDto, UserDto } from "../types";
+import type { CoinRankEntry, CoinRecord, User } from "../models";
+import type { CoinRankEntryDto, CoinRecordDto, UserDto } from "../types";
 
 /*
  * 用户域：DTO → UI 模型映射（对应鸿蒙 User 模型）。
@@ -36,4 +36,22 @@ export function toCoinRecord(dto: CoinRecordDto): CoinRecord {
     desc: dto.desc,
     reason: dto.reason,
   };
+}
+
+/** 积分排行榜条目：字段一一对应，rank 已在 DTO 层归一为数字 */
+export function toCoinRankEntry(dto: CoinRankEntryDto): CoinRankEntry {
+  return {
+    userId: dto.userId,
+    username: dto.username,
+    nickname: dto.nickname,
+    rank: dto.rank,
+    coinCount: dto.coinCount,
+    level: dto.level,
+  };
+}
+
+/** 排行展示名：昵称优先，兜底用户名（与 userDisplayName 同一规则） */
+export function coinRankDisplayName(entry: CoinRankEntry): string {
+  const nickname = entry.nickname.trim();
+  return nickname === "" ? entry.username : nickname;
 }

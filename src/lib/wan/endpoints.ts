@@ -36,10 +36,21 @@ export const wanEndpoints = {
   userInfo: () => "/user/lg/userinfo/json",
   /** 积分明细：page 从 1 起（不传 page_size，沿用上游默认页长） */
   coinList: (page: number) => `/lg/coin/list/${page}/json`,
+  /** 积分排行榜：page 从 1 起（公开接口，不带会话） */
+  coinRank: (page: number) => `/coin/rank/${page}/json`,
   /** 我的收藏：page 从 0 起 */
   collectList: (page: number) => `/lg/collect/list/${page}/json?page_size=${COLLECT_PAGE_SIZE}`,
+  /**
+   * 取消收藏（我的收藏列表内）：id 为收藏记录 id；
+   * originId 为收藏前原文章的 id，主动录入的收藏传 -1（表单参数）
+   */
+  uncollect: (id: number) => `/lg/uncollect/${id}/json`,
   /** 我的分享：page 从 1 起 */
   myShares: (page: number) => `/user/lg/private_articles/${page}/json?page_size=${SHARE_PAGE_SIZE}`,
+  /** 新增分享（表单参数 title / link） */
+  addShare: () => "/lg/user_article/add/json",
+  /** 删除分享：id 为分享文章 id */
+  deleteShare: (id: number) => `/lg/user_article/delete/${id}/json`,
   login: () => "/user/login",
   register: () => "/user/register",
   logout: () => "/user/logout/json",

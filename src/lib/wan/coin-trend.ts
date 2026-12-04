@@ -1,4 +1,4 @@
-import { formatDayKey } from "@/lib/format/time";
+import { daySlots, formatDayKey } from "@/lib/format/time";
 import type { CoinRecord } from "./models";
 
 /*
@@ -12,8 +12,6 @@ import type { CoinRecord } from "./models";
  * 同一份记录在 SSR 与水合后得到完全相同的柱子，不会因为跨零点而抖动。
  */
 
-const DAY_MS = 86_400_000;
-
 export interface CoinTrendPoint {
   /** YYYY-MM-DD（Asia/Shanghai） */
   key: string;
@@ -21,10 +19,6 @@ export interface CoinTrendPoint {
   label: string;
   /** 当日积分变动合计 */
   total: number;
-}
-
-function pad(value: number): string {
-  return String(value).padStart(2, "0");
 }
 
 /**
@@ -36,26 +30,15 @@ export function buildCoinTrend(
   anchorMs: number,
   days = 7,
 ): CoinTrendPoint[] {
-  if (!Number.isInteger(days) || days < 1) {
-    return [];
-  }
-  const anchor = Number.isFinite(anchorMs) ? anchorMs : Date.now();
-  const [year, month, day] = formatDayKey(anchor).split("-").map(Number);
-  const anchorDay = Date.UTC(year ?? 1970, (month ?? 1) - 1, day ?? 1);
-
   const totals = new Map<string, number>();
   for (const record of records) {
     const key = formatDayKey(record.date);
     totals.set(key, (totals.get(key) ?? 0) + record.coinCount);
   }
-
-  const points: CoinTrendPoint[] = [];
-  for (let offset = days - 1; offset >= 0; offset -= 1) {
-    const date = new Date(anchorDay - offset * DAY_MS);
-    const key = `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
-    points.push({ key, label: key.slice(5), total: totals.get(key) ?? 0 });
-  }
-  return points;
+  return daySlots(anchorMs, days).map((slot) => ({
+    ...slot,
+    total: totals.get(slot.key) ?? 0,
+  }));
 }
 
 /** 趋势区间内的积分合计 */

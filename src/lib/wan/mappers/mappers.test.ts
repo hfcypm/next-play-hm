@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { toBanners } from "./banner";
 import { toProjectItem, toProjectTabs } from "./project";
 import { toTreeChapters } from "./tree";
-import { toUser } from "./user";
+import { coinRankDisplayName, toCoinRankEntry, toUser } from "./user";
 import { toWxChapters } from "./wxarticle";
 
 /*
@@ -113,5 +113,27 @@ describe("toUser", () => {
       level: 3,
       rank: 42,
     });
+  });
+});
+
+describe("toCoinRankEntry", () => {
+  const entry = {
+    userId: 2,
+    username: "hongyangAndroid",
+    nickname: "鸿洋",
+    rank: 1,
+    coinCount: 4488,
+    level: 45,
+  };
+
+  it("字段一一对应", () => {
+    expect(toCoinRankEntry(entry)).toEqual(entry);
+  });
+
+  it("展示名：昵称优先，空白昵称回落用户名", () => {
+    expect(coinRankDisplayName(toCoinRankEntry(entry))).toBe("鸿洋");
+    expect(coinRankDisplayName(toCoinRankEntry({ ...entry, nickname: "   " }))).toBe(
+      "hongyangAndroid",
+    );
   });
 });

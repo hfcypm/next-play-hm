@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toArticle } from "./article";
+import { toArticle, toCollectArticle } from "./article";
 
 /*
  * DTO → UI 模型转换回归：author 兜底链与 chapter 拼接（对应鸿蒙
@@ -56,5 +56,26 @@ describe("toArticle", () => {
     const article = toArticle({ ...base, author: "张三", shareUser: "" });
     expect(article.time).toBe("2026-11-25");
     expect(article.link).toBe("https://example.com");
+  });
+});
+
+describe("toCollectArticle", () => {
+  it("保留文章字段并带上 originId", () => {
+    expect(toCollectArticle({ ...base, author: "张三", shareUser: "", originId: 2333 })).toEqual({
+      id: 1,
+      title: "标题",
+      author: "张三",
+      chapter: "广场Tab/自助",
+      time: "2026-11-25",
+      desc: "",
+      link: "https://example.com",
+      originId: 2333,
+    });
+  });
+
+  it("originId 为 0 / 负数 → -1（上游约定「无 originId 则传 -1」）", () => {
+    for (const originId of [0, -1, -5]) {
+      expect(toCollectArticle({ ...base, author: "", shareUser: "", originId }).originId).toBe(-1);
+    }
   });
 });
