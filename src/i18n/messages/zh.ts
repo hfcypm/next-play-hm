@@ -57,6 +57,28 @@ export default {
     settingTheme: "主题",
     logout: "退出登录",
     logoutConfirm: "确定退出当前账号？",
+    // —— 积分概览（Web 新增）——
+    coinTitle: "积分概览",
+    coinWeekGain: "近 7 天 {count}",
+    coinWeekEmpty: "近 7 天暂无积分变动",
+    coinDetailExpand: "查看明细",
+    coinDetailCollapse: "收起明细",
+    coinEmpty: "暂无积分记录",
+    coinUnknownReason: "积分变动",
+    loadMore: "加载更多",
+    // —— 内容 Tab：收藏 / 分享 / 足迹（Web 新增）——
+    tabCollect: "收藏",
+    tabShares: "我的分享",
+    tabHistory: "足迹",
+    collectEmpty: "还没有收藏文章",
+    sharesEmpty: "还没有分享过文章",
+    historyEmpty: "暂无浏览记录",
+    articleTotal: "共 {count} 篇",
+    historyTotal: "共 {count} 条",
+    historyClear: "清空",
+    historyClearConfirm: "确定清空全部浏览记录？",
+    historyRemove: "删除这条记录",
+    syncHint: "登录后同步收藏、分享与积分",
   },
 
   theme: {

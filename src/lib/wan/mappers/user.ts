@@ -1,5 +1,5 @@
-import type { User } from "../models";
-import type { UserDto } from "../types";
+import type { CoinRecord, User } from "../models";
+import type { CoinRecordDto, UserDto } from "../types";
 
 /*
  * 用户域：DTO → UI 模型映射（对应鸿蒙 User 模型）。
@@ -24,5 +24,16 @@ export function toUser(dto: UserDto, coin: CoinSummary): User {
     coinCount: coin.coinCount,
     level: coin.level,
     rank: coin.rank,
+  };
+}
+
+/** 积分明细：date 是毫秒时间戳，原样保留（展示时再格式化，见 lib/format/time.ts） */
+export function toCoinRecord(dto: CoinRecordDto): CoinRecord {
+  return {
+    id: dto.id,
+    coinCount: dto.coinCount,
+    date: dto.date,
+    desc: dto.desc,
+    reason: dto.reason,
   };
 }

@@ -21,7 +21,7 @@ import { classifyUpstreamPath } from "@/lib/wan/upstream-policy";
  * 缓存分层（Route Handler 不受页面段 force-dynamic 覆盖，缓存在此层真正生效）：
  * - 公共内容域 GET（article/banner/tree/project/wxarticle）与登录态解耦：不转发 cookie、
  *   不触碰会话、走 Next 数据缓存（仅 200 会被存）+ 按路径 tag
- * - user 域与所有写请求：恒 no-store 且转发 cookie（会话不可缓存）
+ * - user / lg 域与所有写请求：恒 no-store 且转发 cookie（会话不可缓存）
  *
  * 表单参数（登录/注册）与 JSON body 均直接透传（有体积上限）。
  */

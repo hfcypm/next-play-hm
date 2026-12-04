@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
+import { recordVisit } from "@/lib/history";
 import { ALLOWED_TAGS, type ReaderNode } from "@/lib/reader/sanitize";
 
 /*
@@ -52,6 +53,11 @@ export function WebDetailView({ url, title }: { url: string; title: string }) {
       return "";
     }
   }, [url]);
+
+  // 浏览足迹：进入详情即记一条（本地 localStorage，同链接去重置顶；「我的」页「足迹」Tab 读取）
+  useEffect(() => {
+    recordVisit(url, title);
+  }, [url, title]);
 
   // 模式派生：key 不匹配 = 加载中（无 effect 同步 setState）
   const mode: DetailMode =

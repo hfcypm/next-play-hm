@@ -17,6 +17,9 @@ const samples: [name: string, path: string][] = [
   ["wxArticleList", wanEndpoints.wxArticleList(408, 1)],
   ["tree", wanEndpoints.tree()],
   ["userInfo", wanEndpoints.userInfo()],
+  ["coinList", wanEndpoints.coinList(1)],
+  ["collectList", wanEndpoints.collectList(0)],
+  ["myShares", wanEndpoints.myShares(1)],
   ["login", wanEndpoints.login()],
   ["register", wanEndpoints.register()],
   ["logout", wanEndpoints.logout()],
@@ -32,6 +35,9 @@ describe("上游路径策略", () => {
     ["register", wanEndpoints.register()],
     ["logout", wanEndpoints.logout()],
     ["userInfo", wanEndpoints.userInfo()],
+    ["coinList", wanEndpoints.coinList(1)],
+    ["collectList", wanEndpoints.collectList(0)],
+    ["myShares", wanEndpoints.myShares(1)],
   ])("用户态端点 %s 标记为 session（恒 no-store）", (_name, path) => {
     expect(classifyUpstreamPath(path)).toMatchObject({ allowed: true, session: true });
   });
@@ -89,6 +95,7 @@ describe("上游路径策略", () => {
     expect([...ALLOWED_UPSTREAM_PREFIXES].sort()).toEqual([
       "article",
       "banner",
+      "lg",
       "project",
       "tree",
       "user",

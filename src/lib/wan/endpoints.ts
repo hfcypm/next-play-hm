@@ -9,6 +9,8 @@ export const ARTICLE_PAGE_SIZE = 30;
 export const PROJECT_PAGE_SIZE = 30;
 export const WX_PAGE_SIZE = 30;
 export const TREE_PAGE_SIZE = 30;
+export const COLLECT_PAGE_SIZE = 30;
+export const SHARE_PAGE_SIZE = 30;
 
 export const wanEndpoints = {
   /** 首页文章流：page 从 0 起 */
@@ -32,6 +34,12 @@ export const wanEndpoints = {
   tree: () => "/tree/json",
   /** 登录用户信息（-1001 = 未登录） */
   userInfo: () => "/user/lg/userinfo/json",
+  /** 积分明细：page 从 1 起（不传 page_size，沿用上游默认页长） */
+  coinList: (page: number) => `/lg/coin/list/${page}/json`,
+  /** 我的收藏：page 从 0 起 */
+  collectList: (page: number) => `/lg/collect/list/${page}/json?page_size=${COLLECT_PAGE_SIZE}`,
+  /** 我的分享：page 从 1 起 */
+  myShares: (page: number) => `/user/lg/private_articles/${page}/json?page_size=${SHARE_PAGE_SIZE}`,
   login: () => "/user/login",
   register: () => "/user/register",
   logout: () => "/user/logout/json",

@@ -13,13 +13,18 @@ export const ALLOWED_UPSTREAM_PREFIXES = [
   "tree",
   "project",
   "user",
+  "lg",
   "wxarticle",
 ] as const;
 
 export type UpstreamPrefix = (typeof ALLOWED_UPSTREAM_PREFIXES)[number];
 
-/** 用户态域：请求与响应都带会话，恒 no-store、不进公共缓存 */
-const SESSION_PREFIXES: ReadonlySet<string> = new Set(["user"]);
+/**
+ * 用户态域：请求与响应都带会话，恒 no-store、不进公共缓存。
+ * - user：登录 / 注册 / 登出 / 用户信息 / 我的分享
+ * - lg：收藏 / 积分明细等「我的」页数据（wanandroid 把它们放在 /lg 下）
+ */
+const SESSION_PREFIXES: ReadonlySet<string> = new Set(["user", "lg"]);
 
 export interface UpstreamPathPolicy {
   /** 首个路径段（空串表示根路径） */

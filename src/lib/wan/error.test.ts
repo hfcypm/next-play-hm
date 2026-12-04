@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { WAN_ERROR_KIND, WanError } from "./error";
+import { WAN_ERROR_KIND, WanError, isNotLoggedInError } from "./error";
 
 describe("WanError", () => {
   it("toString：业务错误直接展示 errorMsg，其余展示 kind(code)", () => {
@@ -54,5 +54,17 @@ describe("WanError.fromProxyBody", () => {
       message: "代理响应异常",
     });
     expect(WanError.fromProxyBody(null)).toMatchObject({ message: "代理响应异常" });
+  });
+});
+
+describe("isNotLoggedInError", () => {
+  it("仅 -1001 业务错误为 true", () => {
+    expect(isNotLoggedInError(WanError.business(-1001, "请先登录"))).toBe(true);
+    expect(isNotLoggedInError(WanError.business(-1, "失败"))).toBe(false);
+    // 同码但不是业务错误（如代理层归一的传输错误）不算
+    expect(isNotLoggedInError(new WanError(WAN_ERROR_KIND.NETWORK, -1001, ""))).toBe(false);
+    expect(isNotLoggedInError(new Error("-1001"))).toBe(false);
+    expect(isNotLoggedInError(null)).toBe(false);
+    expect(isNotLoggedInError(undefined)).toBe(false);
   });
 });
