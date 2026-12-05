@@ -1,0 +1,266 @@
+/*
+ * 液态玻璃（Liquid Glass，iOS 26 风格）样式。
+ * - .lg：通用玻璃表面（components/liquid-glass/liquid-glass.tsx）
+ * - .lg-tabbar*：悬浮页签栏（components/liquid-glass/liquid-tab-bar.tsx）
+ *
+ * 颜色全部取自鸿蒙调色板 token（--pal-bar / --pal-pill / …），皮肤只需覆盖 token 即可换肤；
+ * 「随底层内容自适应」读的是 use-backdrop-tone.ts 写进来的 --lg-lum / --lg-chroma。
+ */
+
+/* ───────── 通用玻璃表面 ───────── */
+
+.lg {
+  --lg-blur: 12px;
+  --lg-bright: 1.04;
+  /* 底色采样结果；未采样时按中性值处理 */
+  --lg-lum: 0.5;
+  --lg-chroma: 0;
+  --lg-sat: calc(1.6 + var(--lg-chroma) * 1.1);
+  /* 亮底（白卡片）上玻璃要更实一点才托得住图标；暗底上更通透 */
+  --lg-tint: color-mix(in srgb, var(--pal-bar) calc(42% + (1 - var(--lg-lum)) * 34%), transparent);
+  --lg-rim: var(--pal-bar-border);
+  --lg-shadow: var(--pal-bar-shadow);
+  --lg-hi: rgba(255, 255, 255, 0.55);
+  --lg-sheen: rgba(255, 255, 255, 0.5);
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--lg-tint);
+  /* 降级层：没有 SVG 折射时也是一块带饱和度增益的毛玻璃 */
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  box-shadow:
+    0 18px 40px -12px var(--lg-shadow),
+    0 4px 12px -4px var(--lg-shadow),
+    inset 0 1px 0 var(--lg-hi);
+  transition: background-color 0.35s ease;
+}
+
+.dark .lg {
+  --lg-bright: 1.08;
+  --lg-hi: rgba(255, 255, 255, 0.2);
+  --lg-sheen: rgba(255, 255, 255, 0.26);
+  --lg-tint: color-mix(in srgb, var(--pal-bar) calc(44% + var(--lg-lum) * 30%), transparent);
+}
+
+/* 1px 渐变描边：左上与右下受光，模拟玻璃边缘的高光 */
+.lg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    145deg,
+    var(--lg-rim) 0%,
+    transparent 38%,
+    transparent 60%,
+    var(--lg-rim) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* 边缘内发光：让玻璃看起来有厚度 */
+.lg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px var(--lg-hi),
+    inset 0 12px 20px -14px var(--lg-hi),
+    inset 0 -12px 20px -14px var(--lg-hi);
+  pointer-events: none;
+}
+
+.lg-filter {
+  position: absolute;
+  pointer-events: none;
+}
+
+.lg-content {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+}
+
+/* 环境光反射：一条缓慢扫过的高光带（soft-light 与玻璃自身混合，不遮内容） */
+.lg-sheen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.lg-sheen::before {
+  content: "";
+  position: absolute;
+  inset: -40% -70%;
+  background: linear-gradient(105deg, transparent 42%, var(--lg-sheen) 50%, transparent 58%);
+  mix-blend-mode: soft-light;
+  animation: lg-sheen 8s ease-in-out infinite;
+}
+
+@keyframes lg-sheen {
+  0%,
+  100% {
+    transform: translateX(-48%);
+  }
+  50% {
+    transform: translateX(48%);
+  }
+}
+
+/* 完全不支持 backdrop-filter：退回不透明底色，保证内容可读 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .lg {
+    background: var(--pal-bar);
+  }
+}
+
+/* ───────── 悬浮页签栏 ───────── */
+
+.lg-tabbar-wrap {
+  /* 进度写在包裹层（不能声明在 .lg-tabbar 自己身上，否则会盖掉继承来的值） */
+  --lg-collapse: 0;
+  position: fixed;
+  inset-inline: 20px;
+  bottom: 12px;
+  z-index: 50;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.lg-tabbar {
+  --lg-pad: 6px;
+  --lg-count: 5;
+  --lg-bar-w: 350px;
+  --lg-tab-w-collapsed: 46px;
+  /* --lg-collapse：0 = 展开，1 = 收缩；由 liquid-tab-bar.tsx 的弹簧逐帧写到包裹层上（见 .lg-tabbar-wrap） */
+  --lg-tab-w: calc(
+    (var(--lg-bar-w) - 2 * var(--lg-pad)) / var(--lg-count) * (1 - var(--lg-collapse)) +
+      var(--lg-tab-w-collapsed) * var(--lg-collapse)
+  );
+
+  flex: none;
+  height: 60px;
+  width: calc(var(--lg-count) * var(--lg-tab-w) + 2 * var(--lg-pad));
+  pointer-events: auto;
+}
+
+.lg-tabbar-list {
+  position: relative;
+  height: 100%;
+}
+
+.lg-tabbar-items {
+  display: flex;
+  height: 100%;
+  margin: 0;
+  /* 左右留出玻璃内边距：槽位从这里开始，指示器的 x 坐标也是按这个起点算的 */
+  padding: 0 var(--lg-pad);
+  list-style: none;
+}
+
+.lg-tab {
+  flex: none;
+  width: var(--lg-tab-w);
+}
+
+.lg-tab-hit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: max(0px, calc(2px * (1 - var(--lg-collapse))));
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+  color: var(--pal-idle);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.lg-tab-hit:focus-visible {
+  outline: 2px solid var(--pal-accent);
+  outline-offset: -2px;
+}
+
+.lg-tab[data-active="true"] .lg-tab-hit {
+  color: var(--pal-accent);
+}
+
+.lg-tab-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+}
+
+.lg-tab-svg {
+  width: 20px;
+  height: 20px;
+}
+
+.lg-tab-label {
+  height: max(0px, calc(11px * (1 - var(--lg-collapse))));
+  overflow: hidden;
+  font-size: 10px;
+  line-height: 11px;
+  white-space: nowrap;
+  opacity: clamp(0, calc(1 - var(--lg-collapse) * 2.4), 1);
+}
+
+.lg-tab[data-active="true"] .lg-tab-label {
+  font-weight: 500;
+}
+
+/* 选中指示器：一块更亮的玻璃胶囊，位置 / 宽度 / 形变由弹簧驱动 */
+.lg-tabbar-indicator {
+  position: absolute;
+  top: var(--lg-pad);
+  bottom: var(--lg-pad);
+  left: 0;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--pal-pill) 74%, transparent);
+  box-shadow:
+    0 2px 10px var(--pal-pill-shadow),
+    inset 0 1px 0 var(--lg-hi),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 0 14px rgba(255, 255, 255, 0.28);
+  pointer-events: none;
+  will-change: transform, width;
+}
+
+/* 尾迹：更软更慢的模糊胶囊，移动时拖在指示器后面，静止时透明度归零 */
+.lg-tabbar-tail {
+  position: absolute;
+  top: calc(var(--lg-pad) + 3px);
+  bottom: calc(var(--lg-pad) + 3px);
+  left: 0;
+  border-radius: 9999px;
+  background: var(--pal-pill);
+  filter: blur(7px);
+  pointer-events: none;
+  will-change: transform, width, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg {
+    transition: none;
+  }
+
+  .lg-sheen::before {
+    animation: none;
+  }
+}
