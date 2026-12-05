@@ -12,6 +12,8 @@ import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 // 皮肤样式必须在 globals.css 之后：同特异性的 [data-skin] 覆盖 :root / .dark
 import "./skins.css";
+// 液态玻璃（底栏等悬浮层）：只读调色板 token，放在最后方便后续按需覆盖
+import "./liquid-glass.css";
 
 export const metadata: Metadata = {
   title: {
